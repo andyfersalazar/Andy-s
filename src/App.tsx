@@ -1,5 +1,6 @@
 import Nav from './components/Nav'
 import Hero from './components/Hero'
+import ProcessBio from './components/ProcessBio'
 import JourneyMap from './components/JourneyMap'
 import TruthSection from './components/TruthSection'
 import Requirements from './components/Requirements'
@@ -8,6 +9,7 @@ import Checklist from './components/Checklist'
 import Calculator from './components/Calculator'
 import TwoRoutes from './components/TwoRoutes'
 import DiagnosticQuiz from './components/DiagnosticQuiz'
+import FirstSteps from './components/FirstSteps'
 import Packages from './components/Packages'
 import AmccSection from './components/AmccSection'
 import FAQ from './components/FAQ'
@@ -19,6 +21,7 @@ export default function App() {
       <Nav />
       <main>
         <Hero />
+        <ProcessBio />
         <JourneyMap />
         <TruthSection />
         <Requirements />
@@ -27,6 +30,7 @@ export default function App() {
         <Calculator />
         <TwoRoutes />
         <DiagnosticQuiz />
+        <FirstSteps />
         <Packages />
         <AmccSection />
         <FAQ />
