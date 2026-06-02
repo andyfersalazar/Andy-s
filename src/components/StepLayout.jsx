@@ -3,8 +3,8 @@ import { ChevronLeft } from 'lucide-react'
 export default function StepLayout({ onBack, title, subtitle, children }) {
   return (
     <div className="bg-white rounded-3xl shadow-xl overflow-hidden">
-      {/* Blue top accent bar */}
-      <div className="h-1.5 bg-gradient-to-r from-blue-500 via-blue-600 to-indigo-500" />
+      {/* Green top accent bar */}
+      <div className="h-1.5 bg-gradient-to-r from-emerald-400 via-emerald-600 to-teal-500" />
 
       <div className="px-5 pt-5 pb-6">
         {/* Header row */}
@@ -13,7 +13,7 @@ export default function StepLayout({ onBack, title, subtitle, children }) {
             <button
               onClick={onBack}
               aria-label="Volver"
-              className="flex-shrink-0 mt-0.5 w-9 h-9 flex items-center justify-center rounded-xl bg-gray-100 hover:bg-blue-50 hover:text-blue-600 active:scale-90 transition-all duration-150"
+              className="flex-shrink-0 mt-0.5 w-9 h-9 flex items-center justify-center rounded-xl bg-gray-100 hover:bg-emerald-50 hover:text-emerald-600 active:scale-90 transition-all duration-150"
             >
               <ChevronLeft size={20} className="text-gray-500" />
             </button>

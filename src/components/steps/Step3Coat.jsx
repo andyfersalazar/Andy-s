@@ -6,7 +6,7 @@ const COATS = [
     id:            'short',
     label:         'Pelo Corto',
     icon:          '🔵',
-    examples:      'Pug, Beagle, Boxer',
+    examples:      'Pug, Beagle, Dálmata',
     priceLabel:    'Incluido',
     price:         0,
     medicatedBath: false,
@@ -15,32 +15,32 @@ const COATS = [
     id:            'long',
     label:         'Pelo Largo / Rizado',
     icon:          '🌀',
-    examples:      'Shih Tzu, Poodle, Bichón',
-    priceLabel:    '+ S/ 20',
-    price:         20,
+    examples:      'Shih Tzu, Poodle, Maltés',
+    priceLabel:    '+ $100',
+    price:         100,
     medicatedBath: false,
   },
   {
     id:            'double',
     label:         'Doble Capa',
     icon:          '❄️',
-    examples:      'Husky, Golden, Samoyedo',
-    priceLabel:    '+ S/ 30',
-    price:         30,
+    examples:      'Husky, Golden, Chow Chow',
+    priceLabel:    '+ $150',
+    price:         150,
     medicatedBath: false,
   },
   {
     id:            'sensitive',
     label:         'Sin pelo / Piel Sensible',
     icon:          '💊',
-    examples:      'Perro Peruano, alergias, dermatitis',
+    examples:      'Xoloitzcuintle, alergias, dermatitis',
     priceLabel:    'Incluido',
     price:         0,
     medicatedBath: true,
   },
 ]
 
-const MEDICATED = { id: 'medicated', label: 'Medicado', price: 15 }
+const MEDICATED = { id: 'medicated', label: 'Medicado', price: 100 }
 
 export default function Step3Coat({ formData, updateFormData, goNext, goBack }) {
   const handleSelect = (coat) => {
@@ -55,7 +55,7 @@ export default function Step3Coat({ formData, updateFormData, goNext, goBack }) 
     <StepLayout
       onBack={goBack}
       title={`¿Cómo es el pelaje de ${formData.petName}?`}
-      subtitle="Nos ayuda a preparar el tratamiento ideal"
+      subtitle="Elegimos los productos ideales según su tipo de pelo"
     >
       <div className="grid grid-cols-2 gap-3">
         {COATS.map(coat => (
@@ -69,7 +69,7 @@ export default function Step3Coat({ formData, updateFormData, goNext, goBack }) 
               <span className="text-3xl">{coat.icon}</span>
               <p className="font-bold text-gray-800 mt-2 text-sm leading-tight">{coat.label}</p>
               <p className="text-xs text-gray-400 mt-0.5 leading-tight">{coat.examples}</p>
-              <p className={`text-sm font-extrabold mt-2 ${coat.price > 0 ? 'text-blue-600' : 'text-green-500'}`}>
+              <p className={`text-sm font-extrabold mt-2 ${coat.price > 0 ? 'text-emerald-600' : 'text-green-500'}`}>
                 {coat.priceLabel}
               </p>
               {coat.medicatedBath && (

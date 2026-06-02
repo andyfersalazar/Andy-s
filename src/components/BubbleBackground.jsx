@@ -3,7 +3,7 @@ import { useState, useCallback } from 'react'
 const BUBBLE_COUNT = 18
 
 function mkBubble(id) {
-  const isAmber = Math.random() > 0.72
+  const isOrange = Math.random() > 0.72
   return {
     id,
     size:     Math.floor(Math.random() * 58) + 18,
@@ -12,7 +12,7 @@ function mkBubble(id) {
     duration: Math.floor(Math.random() * 9) + 8,
     delay:    -(Math.random() * 16),
     popped:   false,
-    isAmber,
+    isOrange,
   }
 }
 
@@ -46,12 +46,12 @@ export default function BubbleBackground() {
             height:          b.size,
             left:            `${b.x}%`,
             bottom:          '-12%',
-            backgroundColor: b.isAmber
-              ? `rgba(251, 191, 36, ${b.opacity})`
-              : `rgba(37, 99, 235, ${b.opacity})`,
-            border: b.isAmber
-              ? `1.5px solid rgba(245, 158, 11, ${Math.min(b.opacity * 2.8, 0.5)})`
-              : `1.5px solid rgba(37, 99, 235, ${Math.min(b.opacity * 2.8, 0.5)})`,
+            backgroundColor: b.isOrange
+              ? `rgba(249, 115, 22, ${b.opacity})`
+              : `rgba(5, 150, 105, ${b.opacity})`,
+            border: b.isOrange
+              ? `1.5px solid rgba(234, 88, 12, ${Math.min(b.opacity * 2.8, 0.5)})`
+              : `1.5px solid rgba(5, 150, 105, ${Math.min(b.opacity * 2.8, 0.5)})`,
             pointerEvents: 'auto',
             cursor:         'pointer',
             '--dur':         `${b.duration}s`,

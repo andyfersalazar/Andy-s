@@ -62,7 +62,7 @@ export default function App() {
   const animClass = directionRef.current === 'back' ? 'step-enter-back' : 'step-enter-fwd'
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-sky-50 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-green-50 relative overflow-hidden">
       <BubbleBackground />
 
       <div className="relative z-10 min-h-screen flex flex-col items-center px-4 py-6 pb-10">

@@ -5,17 +5,17 @@ const OPTIONS = [
   {
     id:          'angel',
     label:       'Muy tranquilo/a 😇',
-    description: 'Acepta el baño sin ningún problema',
+    description: 'Se porta muy bien, acepta el baño sin problema',
   },
   {
     id:          'nervous',
     label:       'Un poco nervioso/a 😰',
-    description: 'Se inquieta, pero coopera con paciencia',
+    description: 'Se inquieta un poco, pero con paciencia coopera',
   },
   {
     id:          'hates_water',
-    label:       'Le cuesta bastante 😱',
-    description: 'Nuestro equipo tiene experiencia con mascotas reactivas',
+    label:       'Le cuesta mucho 😱',
+    description: 'Nuestros estilistas tienen experiencia con mascotas reactivas',
   },
 ]
 

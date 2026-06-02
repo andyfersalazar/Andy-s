@@ -22,9 +22,9 @@ export default function Step7Location({ formData, updateFormData, goNext, goBack
       },
       (err) => {
         const msgs = {
-          [err.PERMISSION_DENIED]:    '¡No hay problema! Por favor, escribe tu distrito y dirección abajo para verificar cobertura en tu zona.',
-          [err.POSITION_UNAVAILABLE]: 'No pudimos obtener tu ubicación. ¡No hay problema! Escribe tu dirección abajo.',
-          [err.TIMEOUT]:              'La solicitud tardó demasiado. Por favor, escribe tu dirección abajo.',
+          [err.PERMISSION_DENIED]:    '¡Sin problema! Escribe tu colonia y delegación abajo para verificar si tenemos cobertura en tu zona.',
+          [err.POSITION_UNAVAILABLE]: 'No pudimos obtener tu ubicación. Escribe tu dirección para continuar.',
+          [err.TIMEOUT]:              'La solicitud tardó demasiado. Por favor escribe tu dirección abajo.',
         }
         setGeoStatus('denied')
         setGeoError(msgs[err.code] || '¡Sin problema! Escribe tu dirección para continuar.')
@@ -36,8 +36,8 @@ export default function Step7Location({ formData, updateFormData, goNext, goBack
   const handleAddressChange = (val) => {
     setAddress(val)
     updateFormData('location', {
-      type:   geoStatus === 'success' ? 'gps' : 'manual',
-      coords: formData.location?.coords || null,
+      type:    geoStatus === 'success' ? 'gps' : 'manual',
+      coords:  formData.location?.coords || null,
       address: val,
     })
   }
@@ -47,8 +47,8 @@ export default function Step7Location({ formData, updateFormData, goNext, goBack
   return (
     <StepLayout
       onBack={goBack}
-      title="¿Dónde enviamos nuestra unidad móvil?"
-      subtitle="Verificamos cobertura en tu zona"
+      title="¿A dónde enviamos a nuestro estilista?"
+      subtitle="Cubrimos CDMX, Estado de México y Querétaro"
     >
       {/* GPS button */}
       <button
@@ -58,12 +58,12 @@ export default function Step7Location({ formData, updateFormData, goNext, goBack
           geoStatus === 'success'
             ? 'bg-green-50 border-2 border-green-400 text-green-700 cursor-default'
             : geoStatus === 'loading'
-            ? 'bg-blue-50 border-2 border-blue-300 text-blue-500 cursor-wait'
-            : 'bg-amber-400 hover:bg-amber-500 text-blue-900 shadow-lg shadow-amber-200'
+            ? 'bg-emerald-50 border-2 border-emerald-300 text-emerald-600 cursor-wait'
+            : 'bg-orange-500 hover:bg-orange-600 text-white shadow-lg shadow-orange-200'
         }`}
       >
-        {geoStatus === 'loading'  && <Loader2     size={18} className="animate-spin" />}
-        {geoStatus === 'success'  && <CheckCircle2 size={18} className="text-green-500" />}
+        {geoStatus === 'loading'  && <Loader2      size={18} className="animate-spin" />}
+        {geoStatus === 'success'  && <CheckCircle2  size={18} className="text-green-500" />}
         {geoStatus !== 'loading' && geoStatus !== 'success' && <MapPin size={18} />}
         {geoStatus === 'success'
           ? '📍 Ubicación obtenida correctamente'
@@ -90,15 +90,15 @@ export default function Step7Location({ formData, updateFormData, goNext, goBack
       {/* Manual address */}
       <div>
         <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-          Distrito y dirección
+          Colonia, delegación o municipio
         </label>
         <textarea
           value={address}
           onChange={e => handleAddressChange(e.target.value)}
-          placeholder="Ej: Miraflores, Av. Larco 234, frente al Parque Kennedy"
+          placeholder="Ej: Polanco, Av. Presidente Masaryk 123, CDMX"
           rows={3}
           maxLength={150}
-          className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-600 focus:shadow-md focus:shadow-blue-100 outline-none resize-none text-sm text-gray-700 placeholder-gray-300 transition-all duration-200"
+          className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-emerald-500 focus:shadow-md focus:shadow-emerald-100 outline-none resize-none text-sm text-gray-700 placeholder-gray-300 transition-all duration-200"
         />
       </div>
 
@@ -107,7 +107,7 @@ export default function Step7Location({ formData, updateFormData, goNext, goBack
         disabled={!canContinue}
         className={`mt-4 w-full py-3.5 rounded-xl font-bold text-base transition-all duration-200 active:scale-95 ${
           canContinue
-            ? 'bg-amber-400 hover:bg-amber-500 text-blue-900 shadow-lg shadow-amber-200'
+            ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-lg shadow-orange-200'
             : 'bg-gray-100 text-gray-300 cursor-not-allowed'
         }`}
       >

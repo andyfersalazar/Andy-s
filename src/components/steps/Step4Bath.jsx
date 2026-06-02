@@ -5,30 +5,30 @@ import { Droplets, ShieldCheck, Sparkles } from 'lucide-react'
 const BATHS = [
   {
     id:          'normal',
-    label:       'Baño Premium',
-    description: 'Shampoo de calidad + secado + cepillado profesional',
+    label:       'Baño Básico',
+    description: 'Shampoo hipoalergénico + masaje relajante + secado profesional',
     icon:        Droplets,
-    iconColor:   'text-blue-400',
+    iconColor:   'text-teal-400',
     priceLabel:  'Incluido',
     price:       0,
   },
   {
     id:          'medicated',
     label:       'Baño Medicado',
-    description: 'Shampoo dermatológico para piel sensible o afectada',
+    description: 'Shampoo dermatológico especializado para piel sensible o afectada',
     icon:        ShieldCheck,
     iconColor:   'text-amber-500',
-    priceLabel:  '+ S/ 15',
-    price:       15,
+    priceLabel:  '+ $100',
+    price:       100,
   },
   {
     id:          'spa',
     label:       'Baño Spa',
-    description: 'Aromaterapia, mascarilla hidratante y masaje relajante',
+    description: 'Aromaterapia, mascarilla hidratante y masaje de relajación profunda',
     icon:        Sparkles,
     iconColor:   'text-pink-400',
-    priceLabel:  '+ S/ 25',
-    price:       25,
+    priceLabel:  '+ $180',
+    price:       180,
   },
 ]
 
@@ -44,7 +44,7 @@ export default function Step4Bath({ formData, updateFormData, goNext, goBack }) 
         <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-xl fade-up">
           <p className="text-sm text-amber-700 leading-snug">
             💊 Recomendamos el <strong>Baño Medicado</strong> para la piel sensible de{' '}
-            {formData.petName}. Puedes cambiarlo si lo deseas.
+            {formData.petName}. Puedes cambiarlo si prefieres.
           </p>
         </div>
       )}
@@ -67,7 +67,7 @@ export default function Step4Bath({ formData, updateFormData, goNext, goBack }) 
                   <p className="font-bold text-gray-800 text-sm">{bath.label}</p>
                   <p className="text-xs text-gray-400 mt-0.5 leading-snug">{bath.description}</p>
                 </div>
-                <span className={`flex-shrink-0 ml-auto text-sm font-extrabold ${bath.price > 0 ? 'text-blue-600' : 'text-green-500'}`}>
+                <span className={`flex-shrink-0 ml-auto text-sm font-extrabold ${bath.price > 0 ? 'text-emerald-600' : 'text-green-500'}`}>
                   {bath.priceLabel}
                 </span>
               </div>
@@ -81,7 +81,7 @@ export default function Step4Bath({ formData, updateFormData, goNext, goBack }) 
         disabled={!formData.bathType}
         className={`mt-5 w-full py-3.5 rounded-xl font-bold text-base transition-all duration-200 active:scale-95 ${
           formData.bathType
-            ? 'bg-amber-400 hover:bg-amber-500 text-blue-900 shadow-lg shadow-amber-200'
+            ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-lg shadow-orange-200'
             : 'bg-gray-100 text-gray-300 cursor-not-allowed'
         }`}
       >
