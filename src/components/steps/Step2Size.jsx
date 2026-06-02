@@ -32,7 +32,7 @@ export default function Step2Size({ formData, updateFormData, goNext, goBack }) 
               <span className="text-3xl">{size.icon}</span>
               <p className="font-bold text-gray-800 mt-2 text-sm">{size.label}</p>
               <p className="text-xs text-gray-400 mt-0.5 leading-tight">{size.examples}</p>
-              <p className="text-sm font-extrabold text-cyan-600 mt-2">S/ {size.price}</p>
+              <p className="text-sm font-extrabold text-blue-600 mt-2">S/ {size.price}</p>
             </div>
           </OptionCard>
         ))}

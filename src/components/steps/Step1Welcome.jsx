@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Star, Sparkles } from 'lucide-react'
-import CoolDogLogo from '../CoolDogLogo'
+import { Star, Shield } from 'lucide-react'
+import PetMovilLogo from '../PetMovilLogo'
 
 export default function Step1Welcome({ formData, updateFormData, goNext }) {
   const [focused, setFocused] = useState(false)
@@ -8,44 +8,55 @@ export default function Step1Welcome({ formData, updateFormData, goNext }) {
 
   return (
     <div className="bg-white rounded-3xl shadow-xl overflow-hidden">
-      {/* Cyan accent */}
-      <div className="h-1.5 bg-gradient-to-r from-cyan-400 via-cyan-500 to-sky-400" />
+      {/* Blue accent */}
+      <div className="h-1.5 bg-gradient-to-r from-blue-500 via-blue-600 to-indigo-500" />
 
       {/* Social proof badge */}
       <div className="flex justify-center pt-5 px-5">
-        <div className="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-full px-3 py-1.5">
+        <div className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3 py-1.5">
           <Star size={12} className="text-amber-400 fill-amber-400" />
-          <span className="text-xs font-medium text-amber-700">
-            4.9/5 · Más de 1,000 perritos felices en Lima
+          <span className="text-xs font-medium text-blue-700">
+            4.8/5 · Cientos de mascotas atendidas en Lima
           </span>
         </div>
       </div>
 
       {/* Logo */}
-      <div className="flex justify-center mt-4 mb-1">
-        <CoolDogLogo size={108} showBg />
+      <div className="flex justify-center mt-4 mb-2">
+        <PetMovilLogo size={100} showBg />
       </div>
 
-      {/* Branding + headline */}
+      {/* Brand + headline */}
       <div className="text-center px-6 mb-5">
-        <div className="inline-flex items-center gap-1 mb-2">
-          <span className="text-base font-black tracking-widest text-cyan-600 uppercase">Cool Dog</span>
-          <Sparkles size={14} className="text-cyan-400" />
-        </div>
+        <p className="text-xs font-bold tracking-widest text-blue-500 uppercase mb-1">Petmóvil</p>
         <h1 className="text-xl font-extrabold text-gray-800 leading-tight">
-          Llegamos a tu casa con una experiencia{' '}
-          <span className="text-cyan-500">SUPERCOOL.</span>
+          Tu mascota merece el{' '}
+          <span className="text-blue-600">mejor cuidado,</span>{' '}
+          sin salir de casa.
         </h1>
-        <p className="text-sm text-gray-400 mt-1.5">
-          Grooming en Pet-Truck a domicilio • Lima
+        <p className="text-sm text-gray-400 mt-2">
+          Peluquería móvil a domicilio · Lima y Callao
         </p>
+
+        {/* Trust badges */}
+        <div className="flex items-center justify-center gap-4 mt-3">
+          <div className="flex items-center gap-1">
+            <Shield size={12} className="text-green-500" />
+            <span className="text-xs text-gray-500">Equipo certificado</span>
+          </div>
+          <div className="w-px h-3 bg-gray-200" />
+          <div className="flex items-center gap-1">
+            <Shield size={12} className="text-green-500" />
+            <span className="text-xs text-gray-500">Unidad 100% equipada</span>
+          </div>
+        </div>
       </div>
 
       {/* Form */}
       <div className="px-5 pb-6 space-y-3">
         <div>
           <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-            ¿Cómo se llama tu peludo? 🐾
+            ¿Cómo se llama tu mascota? 🐾
           </label>
           <input
             type="text"
@@ -54,12 +65,12 @@ export default function Step1Welcome({ formData, updateFormData, goNext }) {
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             onKeyDown={e => e.key === 'Enter' && canContinue && goNext()}
-            placeholder="Ej: Max, Luna, Coco…"
+            placeholder="Ej: Max, Luna, Rocky…"
             maxLength={30}
             autoComplete="off"
             className={`w-full px-4 py-3.5 rounded-xl border-2 text-gray-800 placeholder-gray-300 outline-none text-base transition-all duration-200 ${
               focused
-                ? 'border-cyan-500 shadow-md shadow-cyan-100'
+                ? 'border-blue-600 shadow-md shadow-blue-100'
                 : 'border-gray-200'
             }`}
           />
@@ -70,11 +81,11 @@ export default function Step1Welcome({ formData, updateFormData, goNext }) {
           disabled={!canContinue}
           className={`w-full py-3.5 rounded-xl font-bold text-base transition-all duration-200 active:scale-95 ${
             canContinue
-              ? 'bg-cyan-500 hover:bg-cyan-600 text-white shadow-lg shadow-cyan-200'
+              ? 'bg-amber-400 hover:bg-amber-500 text-blue-900 shadow-lg shadow-amber-200'
               : 'bg-gray-100 text-gray-300 cursor-not-allowed'
           }`}
         >
-          Comenzar →
+          Agendar ahora →
         </button>
       </div>
     </div>

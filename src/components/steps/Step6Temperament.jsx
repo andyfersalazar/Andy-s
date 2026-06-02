@@ -4,32 +4,32 @@ import OptionCard from '../OptionCard'
 const OPTIONS = [
   {
     id:          'angel',
-    label:       'Es un ángel 😇',
-    description: 'No hay problema, acepta el baño sin drama',
+    label:       'Muy tranquilo/a 😇',
+    description: 'Acepta el baño sin ningún problema',
   },
   {
     id:          'nervous',
     label:       'Un poco nervioso/a 😰',
-    description: 'Se inquieta pero coopera con paciencia',
+    description: 'Se inquieta, pero coopera con paciencia',
   },
   {
     id:          'hates_water',
-    label:       'Odia el agua 😱',
-    description: 'Le cuesta bastante — nuestro equipo está preparado',
+    label:       'Le cuesta bastante 😱',
+    description: 'Nuestro equipo tiene experiencia con mascotas reactivas',
   },
 ]
 
 export default function Step6Temperament({ formData, updateFormData, goNext, goBack }) {
-  const handleSelect = (option) => {
-    updateFormData('temperament', option)
+  const handleSelect = (opt) => {
+    updateFormData('temperament', opt)
     setTimeout(goNext, 220)
   }
 
   return (
     <StepLayout
       onBack={goBack}
-      title={`¿Cómo se porta ${formData.petName} en el baño?`}
-      subtitle="Así preparamos la experiencia perfecta"
+      title={`¿Cómo reacciona ${formData.petName} al baño?`}
+      subtitle="Preparamos la visita según su temperamento"
     >
       <div className="space-y-3">
         {OPTIONS.map(opt => (

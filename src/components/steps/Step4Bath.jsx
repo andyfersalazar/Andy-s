@@ -5,8 +5,8 @@ import { Droplets, ShieldCheck, Sparkles } from 'lucide-react'
 const BATHS = [
   {
     id:          'normal',
-    label:       'Baño Normal',
-    description: 'Shampoo premium + secado + cepillado',
+    label:       'Baño Premium',
+    description: 'Shampoo de calidad + secado + cepillado profesional',
     icon:        Droplets,
     iconColor:   'text-blue-400',
     priceLabel:  'Incluido',
@@ -15,7 +15,7 @@ const BATHS = [
   {
     id:          'medicated',
     label:       'Baño Medicado',
-    description: 'Con shampoo dermatológico para piel sensible o afectada',
+    description: 'Shampoo dermatológico para piel sensible o afectada',
     icon:        ShieldCheck,
     iconColor:   'text-amber-500',
     priceLabel:  '+ S/ 15',
@@ -23,8 +23,8 @@ const BATHS = [
   },
   {
     id:          'spa',
-    label:       'Spa Relajante',
-    description: 'Aromaterapia, mascarilla hidratante y masaje',
+    label:       'Baño Spa',
+    description: 'Aromaterapia, mascarilla hidratante y masaje relajante',
     icon:        Sparkles,
     iconColor:   'text-pink-400',
     priceLabel:  '+ S/ 25',
@@ -34,12 +34,6 @@ const BATHS = [
 
 export default function Step4Bath({ formData, updateFormData, goNext, goBack }) {
   const isMedicated = formData.coatType?.medicatedBath
-
-  const handleSelect = (bath) => {
-    updateFormData('bathType', bath)
-  }
-
-  const canContinue = !!formData.bathType
 
   return (
     <StepLayout
@@ -62,7 +56,7 @@ export default function Step4Bath({ formData, updateFormData, goNext, goBack }) 
             <OptionCard
               key={bath.id}
               selected={formData.bathType?.id === bath.id}
-              onClick={() => handleSelect(bath)}
+              onClick={() => updateFormData('bathType', bath)}
               className="p-4"
             >
               <div className="flex items-start gap-3 pr-6">
@@ -73,11 +67,7 @@ export default function Step4Bath({ formData, updateFormData, goNext, goBack }) 
                   <p className="font-bold text-gray-800 text-sm">{bath.label}</p>
                   <p className="text-xs text-gray-400 mt-0.5 leading-snug">{bath.description}</p>
                 </div>
-                <span
-                  className={`flex-shrink-0 ml-auto text-sm font-extrabold ${
-                    bath.price > 0 ? 'text-cyan-600' : 'text-green-500'
-                  }`}
-                >
+                <span className={`flex-shrink-0 ml-auto text-sm font-extrabold ${bath.price > 0 ? 'text-blue-600' : 'text-green-500'}`}>
                   {bath.priceLabel}
                 </span>
               </div>
@@ -88,10 +78,10 @@ export default function Step4Bath({ formData, updateFormData, goNext, goBack }) 
 
       <button
         onClick={goNext}
-        disabled={!canContinue}
+        disabled={!formData.bathType}
         className={`mt-5 w-full py-3.5 rounded-xl font-bold text-base transition-all duration-200 active:scale-95 ${
-          canContinue
-            ? 'bg-cyan-500 hover:bg-cyan-600 text-white shadow-lg shadow-cyan-200'
+          formData.bathType
+            ? 'bg-amber-400 hover:bg-amber-500 text-blue-900 shadow-lg shadow-amber-200'
             : 'bg-gray-100 text-gray-300 cursor-not-allowed'
         }`}
       >
