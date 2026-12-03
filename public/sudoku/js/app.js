@@ -8,6 +8,9 @@ import { dateKey } from './game/levels.js';
 import { checkAchievements } from './game/achievements.js';
 import { toast } from './ui/fx.js';
 
+// history can throw inside sandboxed frames; navigation must keep working anyway
+const hist = (fn) => { try { fn(); return true; } catch (e) { return false; } };
+
 const TABS = [
   { id: 'map', label: 'Mapa', icon: 'map', screen: mapScreen },
   { id: 'daily', label: 'Diario', icon: 'calendar', screen: dailyScreen },
@@ -46,7 +49,7 @@ const app = {
   tab(id) {
     const t = TABS.find((x) => x.id === id) || TABS[0];
     while (this.stack.length) this.unmount(this.stack.pop(), 'fade');
-    if (history.state && history.state.depth > 0) history.replaceState({ depth: 0 }, '');
+    hist(() => { if (history.state && history.state.depth > 0) history.replaceState({ depth: 0 }, ''); });
     this.currentTab = t.id;
     this.stack.push({ factory: () => t.screen(this) });
     this.mount(this.stack[0], 'fade');
@@ -57,7 +60,7 @@ const app = {
     if (top) this.unmount(top, 'left');
     const entry = { factory };
     this.stack.push(entry);
-    history.pushState({ depth: this.stack.length - 1 }, '');
+    this.usesHistory = hist(() => history.pushState({ depth: this.stack.length - 1 }, ''));
     this.mount(entry, 'right');
   },
   replace(factory) {
@@ -68,7 +71,7 @@ const app = {
     this.mount(entry, 'fade');
   },
   back() {
-    if (this.stack.length > 1) history.back();
+    if (this.stack.length > 1) { if (!this.usesHistory || !hist(() => history.back())) this.popScreen(); }
     else this.tab('map');
   },
   popScreen() {
@@ -87,7 +90,7 @@ const app = {
 addEventListener('popstate', () => {
   // dismiss an open sheet first
   const open = document.querySelector('.sheet.in .sheet-backdrop');
-  if (open) { open.click(); history.pushState({ depth: app.stack.length - 1 }, ''); return; }
+  if (open) { open.click(); hist(() => history.pushState({ depth: app.stack.length - 1 }, '')); return; }
   app.popScreen();
 });
 
@@ -109,7 +112,7 @@ function renderTabs() {
 
 // ---- boot ----
 app.applyTheme();
-history.replaceState({ depth: 0 }, '');
+hist(() => history.replaceState({ depth: 0 }, ''));
 app.tab('map');
 document.getElementById('splash')?.classList.add('out');
 setTimeout(() => document.getElementById('splash')?.remove(), 700);
