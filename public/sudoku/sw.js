@@ -1,9 +1,9 @@
 // Offline support: cache-first for app shell, stale-while-revalidate for fonts.
-const VERSION = 'odisea-v1';
+const VERSION = 'odisea-v2';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/ui/dom.js', 'js/ui/board.js', 'js/ui/game.js', 'js/ui/screens.js', 'js/ui/fx.js', 'js/ui/audio.js', 'js/ui/rules.js',
-  'js/core/rng.js', 'js/core/solver.js', 'js/core/generator.js', 'js/core/variants.js',
+  'js/app.js', 'js/ui/dom.js', 'js/ui/board.js', 'js/ui/game.js', 'js/ui/screens.js', 'js/ui/fx.js', 'js/ui/audio.js', 'js/ui/rules.js', 'js/ui/academy.js',
+  'js/core/rng.js', 'js/core/solver.js', 'js/core/generator.js', 'js/core/variants.js', 'js/core/techniques.js', 'js/academy/lessons.js', 'js/academy/examples.js',
   'js/game/store.js', 'js/game/levels.js', 'js/game/achievements.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];

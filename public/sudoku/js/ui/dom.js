@@ -69,6 +69,7 @@ export const UI = {
   chest: '<svg viewBox="0 0 24 24"><path d="M3 10a6 6 0 016-6h6a6 6 0 016 6v1H3z" fill="#c9772f"/><rect x="3" y="11" width="18" height="9" rx="1.5" fill="#a85c1f"/><rect x="3" y="10" width="18" height="2.4" fill="#ffc83d"/><rect x="10.5" y="9" width="3" height="5" rx="1" fill="#ffe08a"/></svg>',
   palette: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.4 0 2-1 1.6-2.1-.5-1.3.4-2.4 1.7-2.4H18a3 3 0 003-3c0-5.5-4-10.5-9-10.5z" fill="currentColor"/><circle cx="7.5" cy="11" r="1.5" fill="#000" opacity=".4"/><circle cx="10" cy="7" r="1.5" fill="#000" opacity=".4"/><circle cx="15" cy="7.5" r="1.5" fill="#000" opacity=".4"/></svg>',
   bolt: '<svg viewBox="0 0 24 24"><path d="M13.5 2L4 14h7l-1.5 8L20 10h-7z" fill="currentColor"/></svg>',
+  cap: '<svg viewBox="0 0 24 24"><path d="M12 3L1.5 8.5 12 14l10.5-5.5z" fill="currentColor"/><path d="M5.5 11.2v4.6c0 1.6 3 3.7 6.5 3.7s6.5-2.1 6.5-3.7v-4.6L12 14.6z" fill="currentColor" opacity=".75"/><path d="M21 9v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   target: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>',
 };
 

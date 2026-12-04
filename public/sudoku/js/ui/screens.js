@@ -10,6 +10,8 @@ import { VARIANTS, BOARDS, WORLD_ORDER, DIFFICULTIES, DAILY_POOL, icon } from '.
 import { store, worldStars, worldCompleted, totalStars, worldUnlocked, levelUnlocked, levelRecord, nextLevelIdx, playerLevel, playerTitle, THEMES } from '../game/store.js';
 import { levelConfig, starsRequired, metaDigit, parTime, dailyConfig, dateKey, freeConfig } from '../game/levels.js';
 import { ACHIEVEMENTS } from '../game/achievements.js';
+import { courseScreen } from './academy.js';
+import { courseForVariant } from '../academy/lessons.js';
 
 // ---------------- shared bits ----------------
 export function hud(app) {
@@ -174,7 +176,9 @@ export function worldScreen(app, w) {
         h('div', { class: 'wh-ico', html: icon(w, 56) }),
         h('div', { class: 'kicker' }, v.tag),
         h('h1', {}, v.name),
-        h('button', { class: 'btn small', onclick: () => showRules(w) }, h('span', { class: 'ico', html: UI.info }), 'Reglas')),
+        h('div', { class: 'wh-btns' },
+          h('button', { class: 'btn small', onclick: () => showRules(w) }, h('span', { class: 'ico', html: UI.info }), 'Reglas'),
+          h('button', { class: 'btn small', onclick: () => { sfx.whoosh(); app.push(() => courseScreen(app, courseForVariant(w))); } }, h('span', { class: 'ico', html: UI.cap }), 'Aprender'))),
       grid,
       h('div', { class: 'tip' }, h('span', { class: 'tip-ico', html: UI.bulb }), h('span', {}, v.tip)),
       h('div', { class: 'legend' },

@@ -25,6 +25,10 @@ Con `npm run build`, Vite copia `public/sudoku/` a `dist/sudoku/`. Así, el fluj
 | Anti-Rey | Termo-Flecha (fusión) |
 | Anti-Caballo | Caos (combinaciones aleatorias) |
 
+## Academia
+
+Tiene 29 lecciones interactivas organizadas en 16 cursos: Fundamentos, Técnicas intermedias, Técnicas avanzadas, uno por cada variante y Fusiones y Caos. Cada ejercicio se extrae de un sudoku real que se genera en ese momento. `js/core/techniques.js` busca un caso verificado de la técnica, como un único lugar, un par desnudo, un X-Wing o un XY-Wing, y el tablero lo anota con rayos, aros, marcas y tachones. Gracias a eso, «Otro ejemplo» puede dar casos nuevos sin fin. Las lecciones combinan explicaciones con ejercicios de tocar casillas, elegir dígitos y responder preguntas, además de prácticas reales. Completarlas da cinturones (de blanco a negro), monedas, XP y logros.
+
 ## Arquitectura
 
 ```
@@ -32,7 +36,9 @@ js/core/      motor (independiente de la UI, se puede probar con Node)
   solver.js     propagación de restricciones con máscaras de bits y búsqueda MRV
   generator.js  solución → pistas de la variante → excavación con unicidad garantizada
   variants.js   catálogo: reglas, colores, iconos y flags de cada variante
+  techniques.js técnicas humanas (singles, subconjuntos, intersecciones, X/XY-Wing)
   rng.js        PRNG con semilla (mulberry32): mismos niveles y el mismo reto diario en todos los dispositivos
+js/academy/   currículo (lessons.js) y extractor de ejemplos reales (examples.js)
 js/game/      progresión: niveles, desbloqueos, perfil persistente y logros
 js/ui/        render SVG del tablero, partida, pantallas, audio procedural y efectos
 ```

@@ -88,6 +88,7 @@ export class Board {
       const r = svgEl('rect', { x: this.x(i) + 2, y: this.y(i) + 2, width: S - 4, height: S - 4, rx: 8, class: 'hl' });
       hlg.appendChild(r); this.hl.push(r);
     }
+    this.annoUnder = this.g('l-anno-u');
 
     // ---- decorations under digits ----
     const deco = this.g('l-deco');
@@ -234,6 +235,56 @@ export class Board {
       dg.appendChild(ng); this.notes.push(list);
     }
     this.lastNotes = new Int32Array(N).fill(-1);
+    this.noteCols = cols; this.noteRows = rows;
+    this.annoOver = this.g('l-anno-o');
+  }
+
+  noteXY(i, d) {
+    const k = d - 1, cc = k % this.noteCols, rr = Math.floor(k / this.noteCols);
+    return [this.x(i) + (cc + 0.5) * (S / this.noteCols), this.y(i) + (rr + 0.5) * (S / this.noteRows) + 2];
+  }
+
+  // Teaching overlays. a = {tints, rings, beams, strikes, marks, labels, links, dim}
+  annotate(a = {}) {
+    const U = this.annoUnder, O = this.annoOver, n = this.n;
+    U.textContent = ''; O.textContent = '';
+    const focus = new Set();
+    for (const t of a.tints || []) for (const i of t.cells) {
+      focus.add(i);
+      U.appendChild(svgEl('rect', { x: this.x(i) + 1, y: this.y(i) + 1, width: S - 2, height: S - 2, class: 'an-tint ' + (t.tone || 'focus') }));
+    }
+    if (a.dim) {
+      for (let i = 0; i < this.N; i++) if (!focus.has(i) && !(a.keep || []).includes(i)) O.appendChild(svgEl('rect', { x: this.x(i), y: this.y(i), width: S, height: S, class: 'an-dim' }));
+    }
+    for (const b of a.beams || []) {
+      const i = b.from;
+      const lines = b.kind === 'row' ? [[this.M + 10, this.cy(i), this.M + n * S - 10, this.cy(i)]]
+        : b.kind === 'col' ? [[this.cx(i), this.M + 10, this.cx(i), this.M + n * S - 10]]
+        : [[this.M + 10, this.cy(i), this.M + n * S - 10, this.cy(i)], [this.cx(i), this.M + 10, this.cx(i), this.M + n * S - 10]];
+      for (const [x1, y1, x2, y2] of lines) O.appendChild(svgEl('line', { x1, y1, x2, y2, class: 'an-beam ' + (b.tone || '') }));
+      O.appendChild(svgEl('circle', { cx: this.cx(i), cy: this.cy(i), r: 40, class: 'an-src ' + (b.tone || '') }));
+    }
+    for (const l of a.links || []) {
+      O.appendChild(svgEl('line', { x1: this.cx(l.a), y1: this.cy(l.a), x2: this.cx(l.b), y2: this.cy(l.b), class: 'an-link ' + (l.tone || '') }));
+    }
+    for (const r of a.rings || []) for (const i of r.cells) {
+      O.appendChild(svgEl('rect', { x: this.x(i) + 5, y: this.y(i) + 5, width: S - 10, height: S - 10, rx: 12, class: 'an-ring ' + (r.tone || '') }));
+    }
+    for (const m of a.marks || []) {
+      const [x, y] = this.noteXY(m.cell, m.d);
+      U.appendChild(svgEl('circle', { cx: x, cy: y - 2, r: 15, class: 'an-mark ' + (m.tone || 'good') }));
+    }
+    for (const s of a.strikes || []) {
+      const [x, y] = this.noteXY(s.cell, s.d);
+      O.appendChild(svgEl('path', { d: `M${x - 12} ${y - 14}L${x + 12} ${y + 10}M${x + 12} ${y - 14}L${x - 12} ${y + 10}`, class: 'an-strike' }));
+    }
+    for (const l of a.labels || []) {
+      const x = this.x(l.cell) + S - 6, y = this.y(l.cell) + 6;
+      const g = svgEl('g', { class: 'an-label ' + (l.tone || '') });
+      g.appendChild(svgEl('rect', { x: x - 34, y, width: 34, height: 30, rx: 9 }));
+      const t = svgEl('text', { x: x - 17, y: y + 16 }); t.textContent = l.text; g.appendChild(t);
+      O.appendChild(g);
+    }
   }
 
   // view: {values, givens, notes, wrong, selected, focusDigit, highlight, chess}

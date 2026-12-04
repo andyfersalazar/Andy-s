@@ -7,7 +7,14 @@ import { totalStars, worldCompleted, playerLevel } from './store.js';
 const solvedVariants = (s) => Object.keys(s.stats.byVariant).filter((k) => s.stats.byVariant[k] > 0).length;
 const worldsDone = () => WORLD_ORDER.filter((w) => worldCompleted(w) >= 9).length;
 
+import { ALL_LESSONS } from '../academy/lessons.js';
+
+const lessonsDone = (s) => Object.keys(s.academy || {}).length;
+
 export const ACHIEVEMENTS = [
+  { id: 'student', name: 'Alumno aplicado', desc: 'Completa tu primera lección de la Academia.', icon: 'cap', goal: 1, reward: 30, p: lessonsDone },
+  { id: 'scholar', name: 'Erudito', desc: 'Completa 12 lecciones de la Academia.', icon: 'cap', goal: 12, reward: 150, p: lessonsDone },
+  { id: 'graduate', name: 'Cinturón negro', desc: 'Completa toda la Academia.', icon: 'cap', goal: ALL_LESSONS.length, reward: 500, p: lessonsDone },
   { id: 'first', name: 'Primer paso', desc: 'Resuelve tu primer sudoku.', icon: 'check', goal: 1, reward: 25, p: (s) => s.stats.solved },
   { id: 'solve10', name: 'Calentando', desc: 'Resuelve 10 sudokus.', icon: 'target', goal: 10, reward: 60, p: (s) => s.stats.solved },
   { id: 'solve50', name: 'Adicto a la cuadrícula', desc: 'Resuelve 50 sudokus.', icon: 'target', goal: 50, reward: 200, p: (s) => s.stats.solved },

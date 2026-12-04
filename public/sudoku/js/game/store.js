@@ -25,6 +25,7 @@ const DEFAULT = () => ({
   settings: { sound: true, haptics: true, highlight: true, autoClean: true, hideDone: true, timer: true, relax: false, theme: 'noche' },
   themesOwned: ['noche'],
   seenRules: {},
+  academy: {}, // lessonId -> completion timestamp
   tutorialDone: false,
   current: null,
 });

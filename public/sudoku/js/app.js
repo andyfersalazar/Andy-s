@@ -3,6 +3,7 @@
 import { h, UI } from './ui/dom.js';
 import { store } from './game/store.js';
 import { sfx, haptic } from './ui/audio.js';
+import { academyScreen } from './ui/academy.js';
 import { mapScreen, dailyScreen, freeScreen, trophiesScreen, profileScreen, welcome } from './ui/screens.js';
 import { dateKey } from './game/levels.js';
 import { checkAchievements } from './game/achievements.js';
@@ -14,6 +15,7 @@ const hist = (fn) => { try { fn(); return true; } catch (e) { return false; } };
 const TABS = [
   { id: 'map', label: 'Mapa', icon: 'map', screen: mapScreen },
   { id: 'daily', label: 'Diario', icon: 'calendar', screen: dailyScreen },
+  { id: 'academy', label: 'Academia', icon: 'cap', screen: academyScreen },
   { id: 'free', label: 'Libre', icon: 'dice', screen: freeScreen },
   { id: 'trophies', label: 'Logros', icon: 'trophy', screen: trophiesScreen },
   { id: 'profile', label: 'Perfil', icon: 'user', screen: profileScreen },
