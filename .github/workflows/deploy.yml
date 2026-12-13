@@ -26,6 +26,14 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Build Giro (cubo app)
+        working-directory: ./cubo
+        run: |
+          npm ci
+          npm run build
+          mkdir -p ../dist/cubo
+          cp -r dist/. ../dist/cubo/
+
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
