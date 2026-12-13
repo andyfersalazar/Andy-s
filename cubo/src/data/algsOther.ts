@@ -34,7 +34,7 @@ export const P444: Alg[] = [
   { name: 'Paridad OLL (clásica)', moves: "Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw'", ...O2, note: 'Voltea la arista UF completa. Altera un poco la última capa (luego haces PLL).' },
   { name: 'Paridad OLL (pura)', moves: "2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2", ...L2, note: 'Solo voltea UF. 2R = únicamente la segunda capa.' },
   { name: 'Paridad PLL', moves: "Uw2 Rw2 U2 2R2 U2 Rw2 Uw2", ...L2, note: 'Intercambia las aristas UF y UB.' },
-  { name: 'Volteo de emparejado', moves: "R U R' F R' F' R", ...L2, note: 'Sustituye la arista FR por una de arriba sin tocar FL ni centros.' },
+  { name: 'Volteo de emparejado', moves: "R U R' F R' F' R", ...L2, note: 'Voltea la arista de adelante-derecha (FR) sin tocar FL ni los centros.' },
   { name: 'Emparejar (slice-flip-slice)', moves: "Uw R U R' F R' F' R Uw'", ...L2 },
 ]
 

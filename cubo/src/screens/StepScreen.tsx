@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Check, Lightbulb, ArrowRight, Sparkles } from 'lucide-react'
+import { Check, Lightbulb, ArrowRight, Sparkles, Hand, Target, Box, Eye, TriangleAlert, ListChecks, BookOpen } from 'lucide-react'
 import { getPuzzle, findMethod } from '../data/catalog'
 import { nav } from '../lib/nav'
 import { useStore, isLearned, actions, haptic } from '../lib/store'
@@ -10,17 +10,27 @@ import { LLDiagram, FaceDiagram } from '../components/Diagrams'
 import { snapshot } from '../lib/snapshot'
 import { cam } from '../lib/cam'
 import { invertAlg } from '../engine/puzzles'
-import type { Alg, PuzzleInfo } from '../data/types'
+import type { Alg, Part, PuzzleInfo, Step } from '../data/types'
 
 function Thumb({ p, alg }: { p: PuzzleInfo; alg: Alg }) {
   const url = useMemo(() => {
-    if (!p.sim || (p.sim.kind === 'nxn' && alg.prep === 'z2')) return null
+    if (!p.sim || (p.sim.kind === 'nxn' && alg.prep === 'z2' && !alg.mask)) return null
     try {
       return snapshot({ sim: p.sim.kind, size: p.sim.size, alg: (alg.prep ? alg.prep + ' ' : '') + (alg.setup ?? invertAlg(alg.moves)), w: 72, h: 72, mask: alg.mask, ...cam(p.sim.kind) })
     } catch { return null }
   }, [p, alg])
-  if (p.sim?.kind === 'nxn' && alg.prep === 'z2') return <LLDiagram alg={alg} n={p.sim.size} size={64} />
+  if (p.sim?.kind === 'nxn' && alg.prep === 'z2' && !alg.mask) return <LLDiagram alg={alg} n={p.sim.size} size={64} />
   return url ? <img src={url} width={64} height={64} alt="" className="shrink-0" /> : <div className="h-16 w-16 shrink-0 rounded-xl bg-white/5" />
+}
+
+function GoalImage({ p, s }: { p: PuzzleInfo; s: Step }) {
+  const url = useMemo(() => {
+    if (!p.sim || !s.goalView) return null
+    try {
+      return snapshot({ sim: p.sim.kind, size: p.sim.size, alg: s.goalView.alg, w: 132, h: 132, mask: s.goalView.mask, ...cam(p.sim.kind) })
+    } catch { return null }
+  }, [p, s])
+  return url ? <img src={url} width={112} height={112} alt="Así debe verse al terminar" className="shrink-0" /> : null
 }
 
 function Burst({ color }: { color: string }) {
@@ -43,6 +53,84 @@ function Burst({ color }: { color: string }) {
   )
 }
 
+function SectionTitle({ icon, children, aside }: { icon: React.ReactNode; children: React.ReactNode; aside?: string }) {
+  return (
+    <div className="flex items-end justify-between gap-3">
+      <h2 className="flex items-center gap-2 font-display text-[19px] font-semibold">{icon}{children}</h2>
+      {aside && <span className="pb-0.5 text-[12px] text-fog-500">{aside}</span>}
+    </div>
+  )
+}
+
+function PartCard({ part, n, p, open, onToggle }: { part: Part; n: number; p: PuzzleInfo; open: boolean; onToggle: () => void }) {
+  return (
+    <div className="card relative overflow-hidden p-4">
+      <div className="flex gap-3">
+        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-[15px] font-bold text-ink-950" style={{ background: p.tint }}>{n}</div>
+        <div className="min-w-0 flex-1">
+          <h3 className="pt-1 font-display text-[17px] font-semibold leading-snug">{part.title}</h3>
+          {part.text?.map((t, i) => <p key={i} className="mt-2 text-[15px] leading-[1.6] text-fog-200">{t}</p>)}
+          {part.do && (
+            <ol className="mt-3 space-y-2">
+              {part.do.map((d, i) => (
+                <li key={i} className="flex gap-2.5 text-[15px] leading-[1.55] text-fog-100">
+                  <span className="mt-[3px] grid h-[18px] min-w-[18px] place-items-center rounded-md bg-white/[0.08] px-1 text-[11px] font-bold text-fog-300">{String.fromCharCode(97 + i)}</span>
+                  <span>{d}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>
+      {part.diagram && <div className="mt-3"><FaceDiagram {...part.diagram} legend /></div>}
+      {part.see && (
+        <div className="mt-3 flex gap-2 rounded-2xl bg-volt/[0.07] px-3.5 py-2.5 text-[14px] leading-snug text-fog-100">
+          <Eye size={16} className="mt-0.5 shrink-0 text-volt" /><span><b className="font-semibold text-volt">Qué debes ver: </b>{part.see}</span>
+        </div>
+      )}
+      {part.warn && (
+        <div className="mt-2 flex gap-2 rounded-2xl bg-amber-300/[0.07] px-3.5 py-2.5 text-[14px] leading-snug text-amber-50/90">
+          <TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-300" /><span>{part.warn}</span>
+        </div>
+      )}
+      {part.demo && p.sim && (
+        <>
+          <Tap onClick={onToggle} className={`mt-3 flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-[14px] font-semibold transition-colors ${open ? 'bg-white/[0.08] text-fog-100' : 'bg-white/[0.04] text-fog-200'}`}>
+            <Box size={16} /> {open ? 'Ocultar demostración' : 'Ver demostración en 3D'}
+          </Tap>
+          <AnimatePresence initial={false}>
+            {open && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden">
+                <div className="pt-3">
+                  {part.demo.note && <p className="mb-2 px-1 text-[13.5px] leading-snug text-fog-400">{part.demo.note}</p>}
+                  <AlgPlayer sim={p.sim.kind} size={p.sim.size} alg={part.demo} />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Checklist({ items, color }: { items: string[]; color: string }) {
+  const [on, setOn] = useState<boolean[]>(() => items.map(() => false))
+  const all = on.every(Boolean)
+  return (
+    <div className={`card p-2 transition-colors ${all ? '!border-volt/30' : ''}`}>
+      {items.map((t, i) => (
+        <button key={i} onClick={() => { haptic('tap'); setOn((o) => o.map((v, k) => (k === i ? !v : v))) }} className="flex w-full items-start gap-3 rounded-2xl px-2.5 py-2.5 text-left active:bg-white/[0.04]">
+          <motion.span animate={{ scale: on[i] ? [1, 1.25, 1] : 1, backgroundColor: on[i] ? color : 'rgba(255,255,255,0.06)' }} transition={{ duration: 0.25 }} className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md">
+            {on[i] && <Check size={14} strokeWidth={3.2} className="text-ink-950" />}
+          </motion.span>
+          <span className={`text-[14.5px] leading-snug transition-colors ${on[i] ? 'text-fog-400 line-through decoration-fog-600' : 'text-fog-100'}`}>{t}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function StepScreen({ id, methodId, stepId }: { id: string; methodId: string; stepId: string }) {
   const p = getPuzzle(id)
   const m = findMethod(p, methodId)
@@ -51,16 +139,33 @@ export function StepScreen({ id, methodId, stepId }: { id: string; methodId: str
   const next = m.steps[idx + 1]
   const learned = useStore((st) => isLearned(st, id, s.id))
   const [sel, setSel] = useState(0)
+  const [openPart, setOpenPart] = useState(-1)
   const [burst, setBurst] = useState(0)
   const playerRef = useRef<HTMLDivElement>(null)
   const algs = s.algs ?? []
   const cur = algs[sel]
+  const rich = !!s.parts?.length
 
   const choose = (i: number) => {
     setSel(i)
     haptic('tap')
     playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+
+  const player = cur && p.sim && (
+    <motion.div variants={stagger.item} ref={playerRef} className="card-hi mt-5 scroll-mt-24 overflow-hidden px-3 pb-4 pt-3">
+      <div className="flex items-center justify-between px-2">
+        <div>
+          <div className="label !text-[10px]">Algoritmo {algs.length > 1 ? `${sel + 1}/${algs.length}` : ''}</div>
+          <AnimatePresence mode="wait">
+            <motion.div key={cur.name} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.15 }} className="font-display text-[17px] font-semibold">{cur.name}</motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+      <AlgPlayer key={`${cur.name}-${cur.moves}`} sim={p.sim.kind} size={p.sim.size} alg={cur} autoplay={!rich} />
+      {cur.note && <p className="mx-2 mt-2 rounded-2xl bg-white/[0.04] px-3.5 py-2.5 text-[13.5px] leading-snug text-fog-300">{cur.note}</p>}
+    </motion.div>
+  )
 
   return (
     <div className="pb-tabbar relative">
@@ -74,28 +179,43 @@ export function StepScreen({ id, methodId, stepId }: { id: string; methodId: str
         <motion.h1 variants={stagger.item} className="mt-3 font-display text-[30px] font-semibold leading-[1.08] tracking-tight">{s.title}</motion.h1>
         <motion.p variants={stagger.item} className="mt-2 text-[16px] leading-relaxed" style={{ color: p.tint }}>{s.summary}</motion.p>
 
-        {cur && p.sim && (
-          <motion.div variants={stagger.item} ref={playerRef} className="card-hi mt-5 scroll-mt-24 overflow-hidden px-3 pb-4 pt-3">
-            <div className="flex items-center justify-between px-2">
-              <div>
-                <div className="label !text-[10px]">Algoritmo {algs.length > 1 ? `${sel + 1}/${algs.length}` : ''}</div>
-                <AnimatePresence mode="wait">
-                  <motion.div key={cur.name} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.15 }} className="font-display text-[17px] font-semibold">{cur.name}</motion.div>
-                </AnimatePresence>
-              </div>
+        {s.goal && (
+          <motion.div variants={stagger.item} className="card-hi mt-5 flex items-center gap-3 p-4">
+            <GoalImage p={p} s={s} />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-fog-400"><Target size={13} /> Objetivo del paso</div>
+              <p className="mt-1.5 text-[15px] leading-snug text-fog-100">{s.goal}</p>
             </div>
-            <AlgPlayer key={`${cur.name}-${cur.moves}`} sim={p.sim.kind} size={p.sim.size} alg={cur} />
-            {cur.note && <p className="mx-2 mt-2 rounded-2xl bg-white/[0.04] px-3.5 py-2.5 text-[13.5px] leading-snug text-fog-300">{cur.note}</p>}
           </motion.div>
         )}
 
+        {!rich && player}
+
         {s.diagram && <motion.div variants={stagger.item} className="mt-5"><FaceDiagram {...s.diagram} legend /></motion.div>}
 
-        <motion.div variants={stagger.item} className="mt-6 space-y-3.5">
-          {s.body.map((b, i) => (
-            <p key={i} className="text-[15.5px] leading-[1.65] text-fog-200">{b}</p>
-          ))}
-        </motion.div>
+        {s.body.length > 0 && (
+          <motion.div variants={stagger.item} className="mt-6 space-y-3.5">
+            {s.body.map((b, i) => <p key={i} className="text-[15.5px] leading-[1.65] text-fog-200">{b}</p>)}
+          </motion.div>
+        )}
+
+        {s.hold?.length ? (
+          <motion.div variants={stagger.item} className="mt-5 rounded-3xl border border-sky-300/15 bg-sky-300/[0.06] p-4">
+            <div className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-sky-200"><Hand size={14} /> Cómo sostenerlo</div>
+            {s.hold.map((t) => <p key={t} className="mt-2 text-[14.5px] leading-snug text-sky-50/90">{t}</p>)}
+          </motion.div>
+        ) : null}
+
+        {rich && (
+          <motion.div variants={stagger.item} className="mt-8">
+            <SectionTitle icon={<ListChecks size={18} className="text-fog-400" />} aside={`${s.parts!.length} partes`}>Paso a paso</SectionTitle>
+            <div className="mt-3 space-y-3">
+              {s.parts!.map((pt, i) => (
+                <PartCard key={i} part={pt} n={i + 1} p={p} open={openPart === i} onToggle={() => { haptic('tap'); setOpenPart((o) => (o === i ? -1 : i)) }} />
+              ))}
+            </div>
+          </motion.div>
+        )}
 
         {s.tips?.length ? (
           <motion.div variants={stagger.item} className="mt-5 rounded-3xl border border-amber-300/15 bg-amber-300/[0.06] p-4">
@@ -104,12 +224,21 @@ export function StepScreen({ id, methodId, stepId }: { id: string; methodId: str
           </motion.div>
         ) : null}
 
+        {rich && algs.length > 0 && (
+          <motion.div variants={stagger.item} className="mt-8">
+            <SectionTitle icon={<Box size={18} className="text-fog-400" />}>{algs.length > 1 ? 'Algoritmos de este paso' : 'El algoritmo de este paso'}</SectionTitle>
+            {player}
+          </motion.div>
+        )}
+
         {algs.length > 1 && (
-          <motion.div variants={stagger.item} className="mt-7">
-            <div className="flex items-end justify-between">
-              <h2 className="font-display text-[19px] font-semibold">Algoritmos</h2>
-              <span className="text-[12px] text-fog-500">Toca para verlo en 3D</span>
-            </div>
+          <motion.div variants={stagger.item} className={rich ? 'mt-3' : 'mt-7'}>
+            {!rich && (
+              <div className="flex items-end justify-between">
+                <h2 className="font-display text-[19px] font-semibold">Algoritmos</h2>
+                <span className="text-[12px] text-fog-500">Toca para verlo en 3D</span>
+              </div>
+            )}
             <div className="mt-3 space-y-2">
               {algs.map((a, i) => (
                 <Tap key={a.name + i} onClick={() => choose(i)} className={`card flex w-full items-center gap-3 p-3 transition-colors ${i === sel ? '!border-volt/40 !bg-volt/[0.05]' : ''}`}>
@@ -127,8 +256,42 @@ export function StepScreen({ id, methodId, stepId }: { id: string; methodId: str
         {algs.length > 0 && !p.sim && (
           <motion.div variants={stagger.item} className="mt-6 space-y-2">
             {algs.map((a) => (
-              <div key={a.name} className="card p-4"><div className="font-semibold">{a.name}</div><div className="alg-font mt-1 text-fog-300">{a.moves}</div></div>
+              <div key={a.name} className="card p-4">
+                <div className="font-semibold">{a.name}</div>
+                <div className="alg-font mt-1 text-fog-300">{a.moves}</div>
+                {a.note && <p className="mt-2 text-[13.5px] leading-snug text-fog-400">{a.note}</p>}
+              </div>
             ))}
+          </motion.div>
+        )}
+
+        {s.mistakes?.length ? (
+          <motion.div variants={stagger.item} className="mt-8">
+            <SectionTitle icon={<TriangleAlert size={18} className="text-rose-300" />}>Errores comunes</SectionTitle>
+            <div className="mt-3 space-y-2">
+              {s.mistakes.map((t) => (
+                <div key={t} className="flex gap-3 rounded-2xl border border-rose-300/10 bg-rose-300/[0.05] px-4 py-3 text-[14.5px] leading-snug text-rose-50/90">
+                  <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-rose-300" />{t}
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        ) : null}
+
+        {s.check?.length ? (
+          <motion.div variants={stagger.item} className="mt-8">
+            <SectionTitle icon={<Check size={18} className="text-volt" />} aside="Toca para marcar">¿Terminaste? Revisa</SectionTitle>
+            <div className="mt-3"><Checklist key={s.id} items={s.check} color={p.tint} /></div>
+          </motion.div>
+        ) : null}
+
+        {s.link && (
+          <motion.div variants={stagger.item} className="mt-5">
+            <Tap onClick={() => nav.push(s.link!.step ? { name: 'step', id: s.link!.id, method: s.link!.method, step: s.link!.step } : { name: 'method', id: s.link!.id, method: s.link!.method })} className="card flex w-full items-center gap-3 p-4">
+              <BookOpen size={20} className="shrink-0 text-fog-300" />
+              <div className="flex-1 text-left font-semibold">{s.link.label}</div>
+              <ArrowRight size={18} className="text-fog-400" />
+            </Tap>
           </motion.div>
         )}
 
@@ -138,7 +301,7 @@ export function StepScreen({ id, methodId, stepId }: { id: string; methodId: str
             onClick={() => { actions.toggleLearned(id, s.id); if (!learned) { setBurst((b) => b + 1); haptic('success') } }}
             className={`btn w-full !py-4 !text-[16px] ${learned ? 'border border-white/10 bg-white/[0.05] text-fog-200' : 'text-ink-950'}`}
           >
-            <motion.span layout transition={spring} className="flex items-center gap-2" style={learned ? undefined : {}}>
+            <motion.span layout transition={spring} className="flex items-center gap-2">
               {learned ? <><Check size={18} strokeWidth={3} className="text-volt" /> Dominado</> : <><Sparkles size={18} /> Marcar como dominado</>}
             </motion.span>
           </Tap>

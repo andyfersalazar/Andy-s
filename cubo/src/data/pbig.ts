@@ -35,7 +35,7 @@ export const P222: PuzzleInfo = {
       steps: [
         { id: 'l2-face', title: 'Primera capa', summary: 'Una cara blanca con las 4 esquinas bien colocadas.', body: ['Igual que las esquinas blancas del 3x3: sostén la esquina arriba de su lugar y repite R U R\' U\'.', 'Revisa que los colores laterales de cada esquina coincidan entre sí.'], algs: [LBL_222[0]] },
         { id: 'l2-oll', title: 'Orientar arriba', summary: 'Amarillo arriba con Sune.', body: ['Repite Sune desde la posición correcta: si hay una esquina amarilla arriba, ponla al frente-izquierda.'], algs: [LBL_222[1]] },
-        { id: 'l2-pll', title: 'Permutar', summary: 'Faros atrás + T-perm.', body: ['Busca dos esquinas iguales en una cara ("faros"), ponlas atrás y haz T-perm. Si no hay faros, hazla una vez y vuelve a buscar.'], algs: [LBL_222[2]] },
+        { id: 'l2-pll', title: 'Permutar', summary: 'Faros a la izquierda + T-perm.', body: ['Busca dos esquinas iguales en una cara ("faros"), ponlas a la izquierda y haz T-perm. Si no hay faros, hazla una vez y vuelve a buscar.'], algs: [LBL_222[2]] },
       ],
     },
     {

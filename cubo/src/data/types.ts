@@ -1,4 +1,5 @@
 import type { SimKind } from '../engine/puzzles'
+import type { Mask } from '../lib/snapshot'
 
 export type Level = 1 | 2 | 3 | 4 | 5
 export const LEVELS: Record<Level, string> = {
@@ -16,7 +17,7 @@ export interface Alg {
   prep?: string
   /** case setup; defaults to inverse of moves */
   setup?: string
-  mask?: 'oll' | 'top' | 'none'
+  mask?: Mask
   note?: string
   alts?: string[]
 }
@@ -29,6 +30,31 @@ export interface Step {
   tips?: string[]
   algs?: Alg[]
   /** optional face diagram for big-cube steps */
+  diagram?: { n: number; cells: string; caption?: string }
+  /** what the puzzle looks like when the step is done */
+  goal?: string
+  /** 3D picture of the goal: alg applied to the solved puzzle, with a piece mask */
+  goalView?: { alg?: string; mask?: Mask }
+  /** how to hold the puzzle */
+  hold?: string[]
+  /** numbered sub-steps, each optionally with its own 3D demo */
+  parts?: Part[]
+  mistakes?: string[]
+  /** "how do I know I'm done" checklist */
+  check?: string[]
+  /** link to another guide (e.g. the full 3x3 guide) */
+  link?: { id: string; method: string; step?: string; label: string }
+}
+
+export interface Part {
+  title: string
+  text?: string[]
+  /** numbered actions */
+  do?: string[]
+  demo?: Alg
+  /** what you should see afterwards */
+  see?: string
+  warn?: string
   diagram?: { n: number; cells: string; caption?: string }
 }
 

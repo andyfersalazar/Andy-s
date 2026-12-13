@@ -4,6 +4,7 @@ import { Play, Pause, SkipBack, ChevronLeft, ChevronRight, Rotate3d, Copy, Check
 import { PuzzleView } from '../engine/view'
 import { getGeo, applyAlg, solvedState, tokenize, invertToken, invertAlg, SimKind } from '../engine/puzzles'
 import { maskFn } from '../lib/snapshot'
+import { describeMove } from '../engine/describe'
 import { cam } from '../lib/cam'
 import type { Alg } from '../data/types'
 import { haptic } from '../lib/store'
@@ -11,7 +12,7 @@ import { spring } from './ui'
 
 const SPEEDS = [0.5, 1, 1.6]
 
-export function AlgPlayer({ sim, size = 3, alg, autoplay = true, tall }: { sim: SimKind; size?: number; alg: Alg; autoplay?: boolean; tall?: boolean }) {
+export function AlgPlayer({ sim, size = 3, alg, autoplay = true, tall, explain = true }: { sim: SimKind; size?: number; alg: Alg; autoplay?: boolean; tall?: boolean; explain?: boolean }) {
   const cv = useRef<HTMLCanvasElement>(null)
   const view = useRef<PuzzleView | null>(null)
   const geo = useMemo(() => getGeo(sim, size), [sim, size])
@@ -144,6 +145,23 @@ export function AlgPlayer({ sim, size = 3, alg, autoplay = true, tall }: { sim: 
           </motion.button>
         ))}
       </div>
+
+      {explain && (() => {
+        const e = active >= 0 ? active : idx < toks.length ? idx : -1
+        return (
+          <div className="mx-1 mt-3 min-h-[58px] rounded-2xl bg-white/[0.04] px-3.5 py-2.5 text-[13.5px] leading-snug text-fog-300" aria-live="polite">
+            {e >= 0 ? (
+              <>
+                <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-fog-500">{active >= 0 ? 'Ahora' : idx === 0 ? 'Primer movimiento' : 'Siguiente'}</span>
+                <span className="alg-font mr-1.5 rounded-md bg-white/10 px-1.5 py-0.5 text-[13px] font-bold text-fog-50">{toks[e]}</span>
+                {describeMove(sim, size, toks[e])}
+              </>
+            ) : (
+              <span className="text-volt">Listo. Pulsa reproducir para verlo otra vez, o toca cualquier movimiento para saltar a él.</span>
+            )}
+          </div>
+        )
+      })()}
 
       <div className="mt-4 flex items-center justify-center gap-3">
         <CtrlBtn label="Reiniciar" onClick={() => jump(0)}><SkipBack size={18} /></CtrlBtn>
