@@ -56,6 +56,9 @@ export class PuzzleView {
   autoRotate: boolean
   plastic: string
   private anim: Anim | null = null
+  /** move to explain: highlights its layer and draws a direction arrow */
+  private hint: MoveSpec | null = null
+  accent = '#3D5AFE'
   private raf = 0
   private vy = 0
   private vp = 0
@@ -115,6 +118,11 @@ export class PuzzleView {
     this.capCache.clear()
     this.extentCache.clear()
     this.anim = null
+    this.draw()
+  }
+
+  setHint(spec: MoveSpec | null) {
+    this.hint = spec
     this.draw()
   }
 
@@ -372,6 +380,7 @@ export class PuzzleView {
 
     const slots = geo.slots
     const st = this.state
+    const hl = this.hint
     const insetK = geo.inset
     const pxPerUnit = f / D
     const unit = geo.kind === 'nxn' ? 1 : geo.radius / 3
@@ -420,10 +429,89 @@ export class PuzzleView {
         if (!facing(n, c)) continue
         const pts = s.poly.map((p) => proj(tf(lerp(s.c, p, insetK))))
         const L = light(n)
-        const col = this.colorOf(st[i])
+        let col = this.colorOf(st[i])
+        if (hl && !this.anim) {
+          const d = dot(s.c, hl.axis)
+          if (d < hl.lo - 1e-4 || d > hl.hi + 1e-4) col = fade(col)
+        }
         const r = geo.round * unit * pxPerUnit * (1 - (1 - insetK))
         fillPoly(pts, shade(col, L.k, col === GREY ? L.s * 0.3 : L.s), r)
       }
     }
+
+    // direction arrow for the current / next move
+    const hs = this.anim ? this.anim.spec : hl
+    if (hs) {
+      const t = this.anim ? Math.min(1, (now - this.anim.start) / this.anim.dur) : 0
+      this.drawArrow(hs, proj, camWorld, this.anim ? 1 - t * 0.85 : 1)
+    }
   }
+
+  private radiusCache = new Map<string, number>()
+  private drawArrow(spec: MoveSpec, proj: (p: V3) => [number, number, number], cam: V3, alpha: number) {
+    const ctx = this.ctx
+    const a = spec.axis
+    const [emin, emax] = this.extent(a)
+    const lo = Math.max(spec.lo, emin), hi = Math.min(spec.hi, emax)
+    const whole = spec.lo < emin - 1 && spec.hi > emax + 1
+    const mid = whole ? (emin + emax) / 2 : (lo + hi) / 2
+    const key = a.map((v) => v.toFixed(3)).join(',')
+    let r0 = this.radiusCache.get(key)
+    if (r0 === undefined) {
+      r0 = 0
+      for (const f of this.geo.body) for (const p of f.poly) { const q = add(p, mul(a, -dot(p, a))); r0 = Math.max(r0, Math.hypot(q[0], q[1], q[2])) }
+      this.radiusCache.set(key, r0)
+    }
+    const r = r0 * 1.12
+    const C = mul(a, mid)
+    let v = add(cam, mul(a, -dot(cam, a)))
+    const vl = Math.hypot(v[0], v[1], v[2])
+    v = vl > 1e-3 ? mul(v, 1 / vl) : norm(Math.abs(a[1]) < 0.9 ? cross(a, [0, 1, 0]) : cross(a, [1, 0, 0]))
+    const dir = -Math.sign(spec.turns)
+    const span = Math.min(Math.abs(spec.turns) * spec.base, Math.PI * 1.1) * 0.9
+    const start = apply(rot(a, -dir * span / 2), v)
+    const N = 28
+    const pts: [number, number, number][] = []
+    for (let i = 0; i <= N; i++) pts.push(proj(add(C, mul(apply(rot(a, dir * span * (i / N)), start), r))))
+    ctx.save()
+    ctx.globalAlpha = alpha
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+    const path = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length - 2; i++) ctx.lineTo(pts[i][0], pts[i][1]) }
+    const scale = Math.min(this.w, this.h) / 300
+    ctx.strokeStyle = 'rgba(255,255,255,0.97)'; ctx.lineWidth = 9 * scale; path(); ctx.stroke()
+    ctx.strokeStyle = this.accent; ctx.lineWidth = 5 * scale; path(); ctx.stroke()
+    // arrow head
+    const e = pts[pts.length - 1], b = pts[pts.length - 4]
+    const ang = Math.atan2(e[1] - b[1], e[0] - b[0])
+    const L = 15 * scale, W = 10 * scale
+    const head = () => {
+      ctx.beginPath()
+      ctx.moveTo(e[0] + Math.cos(ang) * 3 * scale, e[1] + Math.sin(ang) * 3 * scale)
+      ctx.lineTo(e[0] - Math.cos(ang) * L + Math.cos(ang + Math.PI / 2) * W, e[1] - Math.sin(ang) * L + Math.sin(ang + Math.PI / 2) * W)
+      ctx.lineTo(e[0] - Math.cos(ang) * L - Math.cos(ang + Math.PI / 2) * W, e[1] - Math.sin(ang) * L - Math.sin(ang + Math.PI / 2) * W)
+      ctx.closePath()
+    }
+    ctx.lineWidth = 4 * scale; ctx.strokeStyle = 'rgba(255,255,255,0.97)'; head(); ctx.stroke()
+    ctx.fillStyle = this.accent; head(); ctx.fill()
+    if (Math.abs(spec.turns) === 2) {
+      const m = pts[Math.floor(N / 2)]
+      ctx.font = `700 ${13 * scale}px Inter Variable, system-ui, sans-serif`
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(m[0], m[1], 11 * scale, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = this.accent; ctx.fillText('×2', m[0], m[1] + 0.5)
+    }
+    ctx.restore()
+  }
+}
+
+const fadeCache = new Map<string, string>()
+function fade(hex: string) {
+  let v = fadeCache.get(hex)
+  if (!v) {
+    const [r, g, b] = hexRgb(hex)
+    const m = (c: number, t: number) => Math.round(c * 0.35 + t * 0.65)
+    v = '#' + [m(r, 222), m(g, 226), m(b, 234)].map((x) => x.toString(16).padStart(2, '0')).join('')
+    fadeCache.set(hex, v)
+  }
+  return v
 }

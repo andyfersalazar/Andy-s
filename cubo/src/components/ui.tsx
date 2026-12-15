@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
-import { motion, AnimatePresence, useDragControls, PanInfo } from 'framer-motion'
+import { type MotionStyle, motion, AnimatePresence, useDragControls, PanInfo } from 'framer-motion'
 import { ChevronLeft } from 'lucide-react'
 import { nav } from '../lib/nav'
 import { haptic } from '../lib/store'
@@ -8,7 +8,7 @@ import { LEVELS, Level } from '../data/types'
 export const spring = { type: 'spring', stiffness: 520, damping: 40, mass: 0.9 } as const
 export const softSpring = { type: 'spring', stiffness: 260, damping: 30 } as const
 
-export function Tap({ children, className = '', onClick, disabled, label, scale = 0.965 }: { children: ReactNode; className?: string; onClick?: () => void; disabled?: boolean; label?: string; scale?: number }) {
+export function Tap({ children, className = '', onClick, disabled, label, scale = 0.965, style }: { children: ReactNode; className?: string; onClick?: () => void; disabled?: boolean; label?: string; scale?: number; style?: MotionStyle }) {
   return (
     <motion.button
       type="button"
@@ -17,6 +17,7 @@ export function Tap({ children, className = '', onClick, disabled, label, scale 
       whileTap={{ scale }}
       transition={spring}
       onClick={() => { haptic('tap'); onClick?.() }}
+      style={style}
       className={`text-left outline-none focus-visible:ring-2 focus-visible:ring-volt/60 disabled:opacity-40 ${className}`}
     >
       {children}
@@ -38,13 +39,13 @@ export function Header({ title, subtitle, right, back = true, tint, transparent 
     <div ref={ref} className={`sticky top-0 z-30 pt-safe transition-colors duration-300 ${scrolled && !transparent ? 'glass border-b hairline' : ''}`}>
       <div className="flex h-12 items-center gap-2 px-3">
         {back && (
-          <Tap label="Atrás" onClick={() => nav.goBack()} className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.06] text-fog-50">
+          <Tap label="Atrás" onClick={() => nav.goBack()} className="grid h-10 w-10 place-items-center rounded-full bg-line/[0.06] text-fog-50">
             <ChevronLeft size={22} strokeWidth={2.4} />
           </Tap>
         )}
         <div className={`min-w-0 flex-1 transition-all duration-300 ${scrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'}`}>
           {title && <div className="truncate font-display text-[17px] font-semibold">{title}</div>}
-          {subtitle && <div className="truncate text-xs text-fog-400" style={{ color: tint }}>{subtitle}</div>}
+          {subtitle && <div className="truncate text-xs text-fog-400" style={{ color: tint ? deep(tint) : undefined }}>{subtitle}</div>}
         </div>
         {right}
       </div>
@@ -66,13 +67,13 @@ export function LevelPill({ level, className = '' }: { level: Level; className?:
   )
 }
 
-export function Ring({ value, size = 64, stroke = 6, color = '#D4FF3A', children }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
+export function Ring({ value, size = 64, stroke = 6, color = '#3D5AFE', children }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(13,19,33,0.08)" strokeWidth={stroke} fill="none" />
         <motion.circle
           cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={c}
@@ -88,7 +89,7 @@ export function Ring({ value, size = 64, stroke = 6, color = '#D4FF3A', children
 
 export function Segmented<T extends string>({ value, options, onChange, id }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; id: string }) {
   return (
-    <div className="relative flex rounded-2xl bg-white/[0.05] p-1">
+    <div className="relative flex rounded-2xl bg-line/[0.05] p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -110,13 +111,13 @@ export function Sheet({ open, onClose, children, full }: { open: boolean; onClos
       {open && (
         <motion.div className="fixed inset-0 z-50" initial="h" animate="s" exit="h">
           <motion.div
-            className="absolute inset-0 bg-black/60"
+            className="absolute inset-0 bg-fog-50/35"
             variants={{ h: { opacity: 0 }, s: { opacity: 1 } }}
             transition={{ duration: 0.25 }}
             onClick={onClose}
           />
           <motion.div
-            className={`absolute inset-x-0 bottom-0 mx-auto flex max-w-[560px] flex-col rounded-t-[32px] border-t border-white/10 bg-ink-850 ${full ? 'top-[max(env(safe-area-inset-top),16px)]' : 'max-h-[92%]'}`}
+            className={`absolute inset-x-0 bottom-0 mx-auto flex max-w-[560px] flex-col rounded-t-[32px] border-t border-line/10 bg-ink-850 ${full ? 'top-[max(env(safe-area-inset-top),16px)]' : 'max-h-[92%]'}`}
             variants={{ h: { y: '100%' }, s: { y: 0 } }}
             transition={{ type: 'spring', stiffness: 380, damping: 38 }}
             drag="y"
@@ -127,7 +128,7 @@ export function Sheet({ open, onClose, children, full }: { open: boolean; onClos
             onDragEnd={(_, i: PanInfo) => { if (i.offset.y > 120 || i.velocity.y > 600) onClose() }}
           >
             <div className="flex justify-center pb-1 pt-3" onPointerDown={(e) => controls.start(e)} style={{ touchAction: 'none' }}>
-              <div className="h-1.5 w-10 rounded-full bg-white/20" />
+              <div className="h-1.5 w-10 rounded-full bg-line/20" />
             </div>
             {children}
           </motion.div>
@@ -137,7 +138,7 @@ export function Sheet({ open, onClose, children, full }: { open: boolean; onClos
   )
 }
 
-export function Sparkline({ values, target, color = '#D4FF3A', h = 56 }: { values: number[]; target?: number; color?: string; h?: number }) {
+export function Sparkline({ values, target, color = '#3D5AFE', h = 56 }: { values: number[]; target?: number; color?: string; h?: number }) {
   const w = 300
   if (values.length < 2) return <div className="grid place-items-center text-xs text-fog-500" style={{ height: h }}>Haz al menos 2 resoluciones para ver tu curva</div>
   const fin = values.filter(isFinite)
@@ -173,11 +174,11 @@ export function Stat({ label, value, accent }: { label: string; value: string; a
   )
 }
 
-export function Difficulty({ n, color = '#D4FF3A' }: { n: number; color?: string }) {
+export function Difficulty({ n, color = '#3D5AFE' }: { n: number; color?: string }) {
   return (
     <span className="inline-flex gap-1">
       {[1, 2, 3, 4, 5].map((i) => (
-        <span key={i} className="h-1.5 w-3 rounded-full" style={{ background: i <= n ? color : 'rgba(255,255,255,0.12)' }} />
+        <span key={i} className="h-1.5 w-3 rounded-full" style={{ background: i <= n ? color : 'rgba(13,19,33,0.12)' }} />
       ))}
     </span>
   )
@@ -187,3 +188,21 @@ export const stagger = {
   container: { hidden: {}, show: { transition: { staggerChildren: 0.045, delayChildren: 0.04 } } },
   item: { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 30 } } },
 }
+
+/** perceived luminance 0..1 */
+export function lum(hex: string) {
+  const n = parseInt(hex.slice(1, 7), 16)
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+}
+/** a tint darkened enough to be read as text on a light background */
+export function deep(hex: string) {
+  const L = lum(hex)
+  const k = L > 0.72 ? 0.5 : L > 0.55 ? 0.68 : L > 0.45 ? 0.82 : 1
+  if (k === 1) return hex
+  const n = parseInt(hex.slice(1, 7), 16)
+  const f = (c: number) => Math.round(c * k).toString(16).padStart(2, '0')
+  return '#' + f((n >> 16) & 255) + f((n >> 8) & 255) + f(n & 255)
+}
+/** readable text colour on top of a tint */
+export const onTint = (hex: string) => (lum(hex) > 0.62 ? '#0D1321' : '#FFFFFF')

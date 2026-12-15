@@ -33,7 +33,7 @@ const INF = 1e9
 
 // ---------------------------------------------------------------- palettes
 export const CUBE_COLORS = ['#F4F4F0', '#EE3B3B', '#22B35E', '#FFD60A', '#FF8B1F', '#2F6BFF']
-export const GREY = '#3B3F49'
+export const GREY = '#7A8294'
 export const COLOR_NAMES = ['blanco', 'rojo', 'verde', 'amarillo', 'naranja', 'azul']
 
 // ---------------------------------------------------------------- NxN

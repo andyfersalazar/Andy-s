@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Header, Segmented, stagger } from '../components/ui'
 import { AlgPlayer } from '../components/AlgPlayer'
 import type { SimKind } from '../engine/puzzles'
+import { MoveIcon } from '../components/MoveIcon'
+import { Tap } from '../components/ui'
 
 type Sec = 'nxn' | 'big' | 'pyraminx' | 'skewb' | 'megaminx' | 'other'
-const DEMOS: Record<Sec, { sim?: SimKind; size?: number; moves: { m: string; d: string }[]; intro: string; demo?: string }> = {
+const DEMOS: Record<Sec, { sim?: SimKind; size?: number; moves: { m: string; d: string }[]; intro: string; demo?: string; grid?: string[] }> = {
   nxn: {
-    sim: 'nxn', size: 3, demo: "R U R' U' F2 M x",
+    sim: 'nxn', size: 3, grid: ['R', "R'", 'R2', 'L', "L'", 'U', "U'", 'D', "D'", 'F', "F'", 'B', "B'", 'M', 'E', 'S', 'x', 'y', 'z', 'r'], demo: "R U R' U' F2 M x",
     intro: 'Cada letra es una cara vista de frente. Sin símbolo = 90° en sentido horario. Apóstrofe (\') = antihorario. 2 = media vuelta.',
     moves: [
       { m: 'R L U D F B', d: 'Derecha, Izquierda, Arriba (Up), Abajo (Down), Frente, Atrás (Back).' },
@@ -19,7 +21,7 @@ const DEMOS: Record<Sec, { sim?: SimKind; size?: number; moves: { m: string; d: 
     ],
   },
   big: {
-    sim: 'nxn', size: 6, demo: "R 2R 3R 3Rw' U 3Uw",
+    sim: 'nxn', size: 6, grid: ['R', 'Rw', '3Rw', '2R', '3R', "2R'", 'U', 'Uw', '3Uw', '2U', 'F', "F'"], demo: "R 2R 3R 3Rw' U 3Uw",
     intro: 'En cubos grandes (4x4 a 7x7) necesitas decir cuántas capas giran. Notación oficial WCA:',
     moves: [
       { m: 'R', d: 'Solo la capa exterior.' },
@@ -75,7 +77,10 @@ const DEMOS: Record<Sec, { sim?: SimKind; size?: number; moves: { m: string; d: 
 export function Notation({ focus }: { focus?: string }) {
   const init: Sec = focus === 'pyraminx' ? 'pyraminx' : focus === 'skewb' ? 'skewb' : focus === 'megaminx' ? 'megaminx' : focus && ['sq1', 'clock', 'fto'].includes(focus) ? 'other' : 'nxn'
   const [sec, setSec] = useState<Sec>(init)
+  const [pick, setPick] = useState<string | null>(null)
+  const box = useRef<HTMLDivElement>(null)
   const d = DEMOS[sec]
+  const change = (s: Sec) => { setSec(s); setPick(null) }
   return (
     <div className="pb-tabbar">
       <Header title="Notación" />
@@ -83,16 +88,33 @@ export function Notation({ focus }: { focus?: string }) {
         <h1 className="font-display text-[30px] font-semibold tracking-tight">Notación</h1>
         <p className="mt-1 text-[14.5px] text-fog-400">El idioma de los algoritmos. Mira cada movimiento animado.</p>
         <div className="scroll-x -mx-5 mt-4 flex gap-2 px-5">
-          <Segmented id="notation" value={sec} onChange={setSec} options={[{ value: 'nxn', label: '3x3' }, { value: 'big', label: 'NxN' }, { value: 'pyraminx', label: 'Pyra' }, { value: 'skewb', label: 'Skewb' }, { value: 'megaminx', label: 'Minx' }, { value: 'other', label: 'Otros' }]} />
+          <Segmented id="notation" value={sec} onChange={change} options={[{ value: 'nxn', label: '3x3' }, { value: 'big', label: 'NxN' }, { value: 'pyraminx', label: 'Pyra' }, { value: 'skewb', label: 'Skewb' }, { value: 'megaminx', label: 'Minx' }, { value: 'other', label: 'Otros' }]} />
         </div>
         <motion.div key={sec} variants={stagger.container} initial="hidden" animate="show">
           <motion.p variants={stagger.item} className="mt-4 text-[15px] leading-relaxed text-fog-200">{d.intro}</motion.p>
           {d.sim && d.demo && (
-            <motion.div variants={stagger.item} className="card-hi mt-4 px-2 pb-3 pt-2">
-              <AlgPlayer key={sec} sim={d.sim} size={d.size} alg={{ name: 'demo', moves: d.demo, setup: '' }} autoplay={false} />
+            <motion.div variants={stagger.item} ref={box} className="card-hi mt-4 scroll-mt-20 px-2 pb-3 pt-2">
+              <AlgPlayer key={sec + (pick ?? '')} sim={d.sim} size={d.size} alg={{ name: 'demo', moves: pick ?? d.demo, setup: '' }} autoplay={!!pick} />
             </motion.div>
           )}
-          <motion.div variants={stagger.item} className="card mt-4 divide-y divide-white/[0.06]">
+          {d.grid && (
+            <motion.div variants={stagger.item} className="mt-5">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-[13px] font-semibold uppercase tracking-wide text-fog-400">Toca un movimiento</h2>
+                {pick && <button onClick={() => setPick(null)} className="text-[13px] font-semibold text-volt">Ver demo completa</button>}
+              </div>
+              <div className="mt-3 grid grid-cols-4 gap-2.5">
+                {d.grid.map((m) => (
+                  <Tap key={m} onClick={() => { setPick(m); box.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
+                    className={`flex flex-col items-center gap-1.5 rounded-2xl border py-2.5 transition-colors ${pick === m ? 'border-volt bg-volt-900' : 'border-line/[0.07] bg-ink-900 shadow-card'}`}>
+                    <MoveIcon tok={m} size={44} />
+                    <span className="alg-font text-[14px] font-bold text-fog-50">{m}</span>
+                  </Tap>
+                ))}
+              </div>
+            </motion.div>
+          )}
+          <motion.div variants={stagger.item} className="card mt-4 divide-y divide-line/[0.06]">
             {d.moves.map((x) => (
               <div key={x.m} className="flex items-start gap-4 px-4 py-3.5">
                 <span className="alg-font min-w-[92px] text-[15px] font-bold text-volt">{x.m}</span>

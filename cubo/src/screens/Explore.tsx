@@ -32,7 +32,7 @@ export function Explore() {
       </div>
 
       <div className="sticky top-0 z-20 mt-4 space-y-3 bg-ink-950/85 px-4 pb-3 pt-2 backdrop-blur-xl">
-        <label className="flex items-center gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-3 focus-within:border-volt/50">
+        <label className="flex items-center gap-2 rounded-2xl border border-line/[0.08] bg-line/[0.04] px-3.5 py-3 focus-within:border-volt/50">
           <Search size={18} className="text-fog-500" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar: 6x6, pirámide, mirror…" className="w-full bg-transparent text-[15px] outline-none placeholder:text-fog-500" />
           {q && <button onClick={() => setQ('')} aria-label="Borrar"><X size={17} className="text-fog-400" /></button>}
@@ -54,7 +54,7 @@ export function Explore() {
               <Tap onClick={() => nav.push({ name: 'puzzle', id: p.id })} className="card relative block h-full w-full overflow-hidden p-3.5">
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-32" style={{ background: `radial-gradient(80% 90% at 50% 0%, ${p.tint}30, transparent 75%)` }} />
                 <div className="relative flex items-start justify-between">
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${p.family === 'wca' ? 'bg-white/10 text-fog-100' : p.family === 'wca-next' ? 'bg-orange-500/20 text-orange-300' : 'bg-white/5 text-fog-400'}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${p.family === 'wca' ? 'bg-line/10 text-fog-100' : p.family === 'wca-next' ? 'bg-orange-500/20 text-orange-300' : 'bg-line/5 text-fog-400'}`}>
                     {p.family === 'wca' ? 'WCA' : FAMILY_LABEL[p.family]}
                   </span>
                   {p.badge && <span className="h-2 w-2 rounded-full bg-orange-400 shadow-[0_0_10px_2px_rgba(251,146,60,0.6)]" />}

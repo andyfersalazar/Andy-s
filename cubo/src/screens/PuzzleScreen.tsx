@@ -4,7 +4,7 @@ import { ArrowRight, Hand, Target, Trophy, Layers, Check, Info, BookOpen, Timer 
 import { getPuzzle, FAMILY_LABEL } from '../data/catalog'
 import { nav } from '../lib/nav'
 import { useStore, isLearned } from '../lib/store'
-import { Header, Segmented, LevelPill, Tap, stagger, Difficulty } from '../components/ui'
+import { Header, Segmented, LevelPill, Tap, stagger, Difficulty , deep } from '../components/ui'
 import { CubeCanvas } from '../components/CubeCanvas'
 import { PuzzleArt } from '../components/PuzzleArt'
 import { fmtTarget } from '../lib/format'
@@ -33,7 +33,7 @@ export function PuzzleScreen({ id }: { id: string }) {
 
       <motion.div variants={stagger.container} initial="hidden" animate="show" className="relative px-5">
         <motion.div variants={stagger.item} className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider">{FAMILY_LABEL[p.family]}</span>
+          <span className="rounded-full bg-line/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider">{FAMILY_LABEL[p.family]}</span>
           {p.badge && <span className="rounded-full bg-orange-500/15 px-2.5 py-1 text-[11px] font-bold text-orange-300">{p.badge}</span>}
           <span className="ml-auto"><Difficulty n={p.difficulty} color={p.tint} /></span>
         </motion.div>
@@ -67,7 +67,7 @@ export function PuzzleScreen({ id }: { id: string }) {
                   const Icon = g.kind === 'first' ? Target : g.kind === 'time' ? Trophy : Hand
                   return (
                     <Tap key={g.id} onClick={() => nav.push({ name: 'goal', id: p.id, goal: g.id })} className={`card flex w-full items-center gap-3.5 p-4 ${active ? '!border-volt/50 !bg-volt/[0.06]' : ''}`}>
-                      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl" style={{ background: p.tint + '22', color: p.tint }}>
+                      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl" style={{ background: p.tint + '22', color: deep(p.tint) }}>
                         {g.kind === 'time' && g.target ? <span className="tnum font-display text-[13px] font-bold">{fmtTarget(g.target)}</span> : <Icon size={21} />}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -76,7 +76,7 @@ export function PuzzleScreen({ id }: { id: string }) {
                           {active && <span className="rounded-full bg-volt px-1.5 py-0.5 text-[9px] font-black uppercase text-ink-950">Tu meta</span>}
                         </div>
                         <div className="mt-0.5 truncate text-[12.5px] text-fog-400">{m.name} · {g.format}</div>
-                        <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.07]">
+                        <div className="mt-2 h-1 overflow-hidden rounded-full bg-line/[0.07]">
                           <motion.div initial={{ width: 0 }} animate={{ width: `${(learned / Math.max(1, g.learn.length)) * 100}%` }} className="h-full rounded-full" style={{ background: p.tint }} />
                         </div>
                       </div>
@@ -96,8 +96,8 @@ export function PuzzleScreen({ id }: { id: string }) {
                 {m.aka && <div className="text-[12px] text-fog-500">También: {m.aka}</div>}
                 <p className="mt-1.5 text-[13.5px] leading-snug text-fog-300">{m.tagline}</p>
                 <div className="mt-3 flex gap-2 text-[12px]">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] px-2.5 py-1 text-fog-300"><Layers size={13} /> {m.algs}</span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] px-2.5 py-1 text-fog-300"><Timer size={13} /> {m.typical}</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-line/[0.05] px-2.5 py-1 text-fog-300"><Layers size={13} /> {m.algs}</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-line/[0.05] px-2.5 py-1 text-fog-300"><Timer size={13} /> {m.typical}</span>
                 </div>
               </Tap>
             ))}
@@ -107,7 +107,7 @@ export function PuzzleScreen({ id }: { id: string }) {
                   <div className="label flex items-center gap-1.5"><Info size={13} /> Sobre el puzzle</div>
                   {p.about.map((a, i) => <p key={i} className="mt-2.5 text-[14.5px] leading-relaxed text-fog-200">{a}</p>)}
                 </div>
-                <div className="card divide-y divide-white/[0.06]">
+                <div className="card divide-y divide-line/[0.06]">
                   <Row k="Piezas" v={p.pieces} />
                   <Row k="Combinaciones" v={p.states} />
                   {p.events.map((e) => <Row key={e.name} k={e.name} v={e.format} />)}

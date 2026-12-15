@@ -5,7 +5,7 @@ import { nav } from '../lib/nav'
 import { PUZZLES, getPuzzle, goalSteps } from '../data/catalog'
 import { PuzzleArt } from '../components/PuzzleArt'
 import { CubeCanvas } from '../components/CubeCanvas'
-import { Tap, Ring, LevelPill, stagger, Stat } from '../components/ui'
+import { Tap, Ring, LevelPill, stagger, Stat , deep } from '../components/ui'
 import { formatMetric, best } from '../lib/stats'
 import { fmtTime, fmtTarget } from '../lib/format'
 
@@ -40,7 +40,7 @@ export function Home() {
               <Flame size={15} fill="currentColor" /> {state.streak.count}
             </div>
           )}
-          <Tap label="Ajustes" onClick={() => nav.push({ name: 'settings' })} className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.06]">
+          <Tap label="Ajustes" onClick={() => nav.push({ name: 'settings' })} className="grid h-10 w-10 place-items-center rounded-full bg-line/[0.06]">
             <Settings2 size={19} />
           </Tap>
         </div>
@@ -53,7 +53,7 @@ export function Home() {
             {p.sim ? <CubeCanvas sim={p.sim.kind} size={p.sim.size} opts={{ interactive: false, autoRotate: true, zoom: 0.92 }} demo /> : <PuzzleArt p={p} size={180} />}
           </div>
           <div className="relative max-w-[62%]">
-            <div className="label" style={{ color: p.tint }}>{p.name}</div>
+            <div className="label" style={{ color: deep(p.tint) }}>{p.name}</div>
             <div className="mt-1.5 font-display text-[24px] font-semibold leading-[1.1]">{goal.title}</div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <LevelPill level={goal.level} />
@@ -101,7 +101,7 @@ export function Home() {
             <Tap key={st.id} onClick={() => nav.push({ name: 'step', id: p.id, method: method.id, step: st.id })} className="card w-[200px] shrink-0 snap-start p-4">
               <div className="flex items-center justify-between">
                 <span className="tnum font-display text-[13px] font-bold text-fog-500">Paso {i + 1}</span>
-                {ok ? <span className="grid h-6 w-6 place-items-center rounded-full bg-volt text-ink-950"><Check size={14} strokeWidth={3} /></span> : <span className="h-6 w-6 rounded-full border border-white/15" />}
+                {ok ? <span className="grid h-6 w-6 place-items-center rounded-full bg-volt text-ink-950"><Check size={14} strokeWidth={3} /></span> : <span className="h-6 w-6 rounded-full border border-line/15" />}
               </div>
               <div className="mt-3 line-clamp-1 font-semibold">{st.title}</div>
               <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-fog-400">{st.summary}</div>
@@ -144,7 +144,7 @@ export function Home() {
 
       <motion.section variants={stagger.item} className="mx-4 mt-7">
         <Tap onClick={() => nav.push({ name: 'notation' })} className="card flex w-full items-center gap-4 p-4">
-          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white/[0.06] text-volt"><BookOpen size={22} /></div>
+          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-line/[0.06] text-volt"><BookOpen size={22} /></div>
           <div className="flex-1">
             <div className="font-semibold">Guía de notación</div>
             <div className="text-[13px] text-fog-400">R, U', Rw, 3Rw, R++, (3,0)/… todo explicado</div>

@@ -122,15 +122,15 @@ export function TimerScreen() {
   const stats = useMemo(() => ({
     ao5: avgOf(solves, 5), ao12: avgOf(solves, 12), mo3: meanOf(solves, 3), best: best(solves), mean: solves.length ? meanOf(solves, solves.length) : null,
   }), [solves])
-  const color = phase === 'ready' ? '#D4FF3A' : phase === 'holding' ? '#FF5A5A' : phase === 'inspect' ? (insp <= 3 ? '#FF5A5A' : insp <= 7 ? '#FFC531' : '#F5F6F8') : '#F5F6F8'
+  const color = phase === 'ready' ? '#12B76A' : phase === 'holding' ? '#E5484D' : phase === 'inspect' ? (insp <= 3 ? '#E5484D' : insp <= 7 ? '#D98A00' : '#0D1321') : '#0D1321'
   const shown = phase === 'done' && last ? fmtTime(last.t, latest?.id === last.id ? latest.p : last.p) : phase === 'inspect' || ((phase === 'holding' || phase === 'ready') && inspStart.current) ? (insp > 0 ? String(insp) : insp > -2 ? '+2' : 'DNF') : phase === 'running' ? '' : latest ? fmtTime(latest.t, latest.p) : '0.00'
 
   return (
     <div className="pt-safe pb-tabbar relative min-h-full select-none">
       {/* top bar */}
       <motion.div animate={{ opacity: focus ? 0 : 1, y: focus ? -12 : 0 }} transition={{ duration: 0.2 }} className="flex items-center justify-between px-4 pt-1">
-        <Tap onClick={() => setPicker(true)} className="flex items-center gap-2 rounded-2xl bg-white/[0.06] py-1.5 pl-1.5 pr-3">
-          <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-xl bg-black/30"><PuzzleArt p={p} size={34} /></span>
+        <Tap onClick={() => setPicker(true)} className="flex items-center gap-2 rounded-2xl bg-line/[0.06] py-1.5 pl-1.5 pr-3">
+          <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-xl bg-fog-50/90"><PuzzleArt p={p} size={34} /></span>
           <span className="font-display text-[16px] font-semibold">{p.short}</span>
           <ChevronDown size={16} className="text-fog-400" />
         </Tap>
@@ -146,8 +146,8 @@ export function TimerScreen() {
         <div className="flex items-center justify-between">
           <span className="label">Mezcla</span>
           <div className="flex gap-1">
-            {p.sim && <button onClick={() => setPreview((v) => !v)} className="grid h-8 w-8 place-items-center rounded-full text-fog-400 active:bg-white/10" aria-label="Vista previa">{preview ? <Eye size={16} /> : <EyeOff size={16} />}</button>}
-            <motion.button whileTap={{ rotate: 180 }} transition={spring} onClick={() => { haptic('tap'); setScr(genScramble(pid)) }} className="grid h-8 w-8 place-items-center rounded-full text-fog-400 active:bg-white/10" aria-label="Nueva mezcla"><RefreshCw size={16} /></motion.button>
+            {p.sim && <button onClick={() => setPreview((v) => !v)} className="grid h-8 w-8 place-items-center rounded-full text-fog-400 active:bg-line/10" aria-label="Vista previa">{preview ? <Eye size={16} /> : <EyeOff size={16} />}</button>}
+            <motion.button whileTap={{ rotate: 180 }} transition={spring} onClick={() => { haptic('tap'); setScr(genScramble(pid)) }} className="grid h-8 w-8 place-items-center rounded-full text-fog-400 active:bg-line/10" aria-label="Nueva mezcla"><RefreshCw size={16} /></motion.button>
           </div>
         </div>
         <AnimatePresence mode="wait">
@@ -168,7 +168,7 @@ export function TimerScreen() {
         className={`${focus ? 'fixed inset-0 z-[60] bg-ink-950' : 'relative mx-4 mt-3 h-[220px] rounded-[32px]'} grid touch-none place-items-center`}
         style={{ WebkitUserSelect: 'none' }}
       >
-        {!focus && <div className="pointer-events-none absolute inset-0 rounded-[32px] border border-white/[0.06] bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.05),transparent_70%)]" />}
+        {!focus && <div className="pointer-events-none absolute inset-0 rounded-[32px] border border-line/[0.06] bg-[radial-gradient(circle_at_50%_50%,rgba(13,19,33,0.05),transparent_70%)]" />}
         <div className="pointer-events-none flex flex-col items-center">
           <motion.div
             animate={{ scale: phase === 'ready' ? 1.04 : phase === 'holding' ? 0.97 : 1, color }}
@@ -197,7 +197,7 @@ export function TimerScreen() {
             {([[0, 'OK'], [2, '+2'], [-1, 'DNF']] as const).map(([pen, l]) => (
               <Tap key={l} onClick={() => actions.updateSolve(pid, latest.id, pen)} className={`chip !px-4 !py-2 ${latest.p === pen ? 'chip-on' : ''}`}>{pen === 0 && latest.p === 0 && <Check size={14} />}{l}</Tap>
             ))}
-            <Tap onClick={() => { actions.deleteSolve(pid, latest.id); setPhase('idle') }} className="chip !px-3 !py-2 !text-rose-300" label="Borrar"><Trash2 size={15} /></Tap>
+            <Tap onClick={() => { actions.deleteSolve(pid, latest.id); setPhase('idle') }} className="chip !px-3 !py-2 !text-rose-600" label="Borrar"><Trash2 size={15} /></Tap>
           </motion.div>
         )}
       </AnimatePresence>
@@ -228,7 +228,7 @@ export function TimerScreen() {
           </div>
           <div className="mt-2 grid grid-cols-4 gap-1.5">
             {solves.slice(-24).reverse().map((s, i) => (
-              <motion.div key={s.id} initial={i === 0 ? { scale: 0.7, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} transition={spring} className={`tnum rounded-xl bg-white/[0.04] py-2 text-center text-[13px] font-semibold ${value(s) === stats.best ? 'text-volt' : s.p === -1 ? 'text-rose-300' : 'text-fog-200'}`}>
+              <motion.div key={s.id} initial={i === 0 ? { scale: 0.7, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} transition={spring} className={`tnum rounded-xl bg-line/[0.04] py-2 text-center text-[13px] font-semibold ${value(s) === stats.best ? 'text-volt' : s.p === -1 ? 'text-rose-600' : 'text-fog-200'}`}>
                 {fmtTime(s.t, s.p)}
               </motion.div>
             ))}

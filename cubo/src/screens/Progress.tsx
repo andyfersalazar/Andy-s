@@ -30,7 +30,7 @@ export function Progress() {
       <motion.div variants={stagger.item} className="mx-4 mt-4 grid grid-cols-3 gap-2">
         <Big icon={<Flame size={16} />} color="#FF8B1F" label="Racha" value={`${state.streak.count} d`} />
         <Big icon={<TimerIcon size={16} />} color="#2F9BFF" label="Resoluciones" value={String(totalSolves)} />
-        <Big icon={<BookCheck size={16} />} color="#D4FF3A" label="Pasos" value={String(totalLearned)} />
+        <Big icon={<BookCheck size={16} />} color="#3D5AFE" label="Pasos" value={String(totalLearned)} />
       </motion.div>
 
       {pp && goal && (
@@ -100,7 +100,7 @@ function Big({ icon, label, value, color }: { icon: React.ReactNode; label: stri
 }
 function Mini({ label, v, accent }: { label: string; v: string; accent?: boolean }) {
   return (
-    <div className="rounded-2xl bg-white/[0.04] py-2">
+    <div className="rounded-2xl bg-line/[0.04] py-2">
       <div className="label !text-[9.5px]">{label}</div>
       <div className={`tnum mt-0.5 text-[14px] font-semibold ${accent ? 'text-volt' : ''}`}>{v}</div>
     </div>

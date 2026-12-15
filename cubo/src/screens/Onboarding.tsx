@@ -5,7 +5,7 @@ import { CubeCanvas } from '../components/CubeCanvas'
 import { PuzzleArt } from '../components/PuzzleArt'
 import { PUZZLES, getPuzzle } from '../data/catalog'
 import { actions, haptic } from '../lib/store'
-import { Tap, LevelPill, spring } from '../components/ui'
+import { Tap, LevelPill, spring , deep } from '../components/ui'
 import { fmtTarget } from '../lib/format'
 
 const pick = PUZZLES.filter((p) => p.family !== 'other')
@@ -20,10 +20,10 @@ export function Onboarding() {
 
   return (
     <div className="noise relative mx-auto flex h-full max-w-[560px] flex-col overflow-hidden bg-ink-950">
-      <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(90% 55% at 50% 22%, ${p?.tint ?? '#D4FF3A'}26, transparent 70%)`, transition: 'background 0.6s' }} />
+      <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(90% 55% at 50% 22%, ${p?.tint ?? '#3D5AFE'}26, transparent 70%)`, transition: 'background 0.6s' }} />
       <div className="pt-safe relative flex items-center gap-3 px-4">
         <div className="w-10">
-          {step > 0 && <Tap label="Atrás" onClick={() => go(step - 1)} className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.06]"><ChevronLeft size={22} /></Tap>}
+          {step > 0 && <Tap label="Atrás" onClick={() => go(step - 1)} className="grid h-10 w-10 place-items-center rounded-full bg-line/[0.06]"><ChevronLeft size={22} /></Tap>}
         </div>
         <div className="flex flex-1 justify-center gap-1.5">
           {[0, 1, 2].map((i) => (
@@ -84,7 +84,7 @@ export function Onboarding() {
               <div className="flex flex-1 flex-col px-5 pb-safe">
                 <div className="mt-4 flex items-center gap-3">
                   <PuzzleArt p={p} size={56} />
-                  <div className="label" style={{ color: p.tint }}>{p.name}</div>
+                  <div className="label" style={{ color: deep(p.tint) }}>{p.name}</div>
                 </div>
                 <h1 className="mt-3 font-display text-[30px] font-semibold leading-tight tracking-tight">¿Cuál es tu meta?</h1>
                 <p className="mt-2 text-[15px] text-fog-400">Metas reconocidas por la comunidad y la WCA.</p>
@@ -94,14 +94,14 @@ export function Onboarding() {
                     const Icon = g.kind === 'first' ? Target : g.kind === 'time' ? Trophy : Hand
                     return (
                       <Tap key={g.id} onClick={() => setGid(g.id)} className={`card flex w-full items-center gap-3.5 p-4 transition-colors ${on ? '!border-volt/60 !bg-volt/[0.07]' : ''}`}>
-                        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl" style={{ background: p.tint + '22', color: p.tint }}>
+                        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl" style={{ background: p.tint + '22', color: deep(p.tint) }}>
                           {g.kind === 'time' && g.target ? <span className="tnum font-display text-[12px] font-bold">{fmtTarget(g.target)}</span> : <Icon size={20} />}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="font-semibold">{g.title}</div>
                           <div className="mt-1"><LevelPill level={g.level} /></div>
                         </div>
-                        <span className={`grid h-6 w-6 place-items-center rounded-full border-2 ${on ? 'border-volt bg-volt text-ink-950' : 'border-white/20'}`}>{on && <Check size={13} strokeWidth={3.5} />}</span>
+                        <span className={`grid h-6 w-6 place-items-center rounded-full border-2 ${on ? 'border-volt bg-volt text-ink-950' : 'border-line/20'}`}>{on && <Check size={13} strokeWidth={3.5} />}</span>
                       </Tap>
                     )
                   })}

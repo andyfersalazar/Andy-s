@@ -3,7 +3,7 @@ import { Check, ChevronRight, Crosshair, Flag, Sparkles } from 'lucide-react'
 import { getPuzzle, goalSteps } from '../data/catalog'
 import { nav } from '../lib/nav'
 import { useStore, isLearned, actions, haptic } from '../lib/store'
-import { Header, LevelPill, Tap, stagger, Ring } from '../components/ui'
+import { Header, LevelPill, Tap, stagger, Ring , deep } from '../components/ui'
 import { PuzzleArt } from '../components/PuzzleArt'
 import { formatMetric } from '../lib/stats'
 import { fmtTime, fmtTarget } from '../lib/format'
@@ -24,11 +24,11 @@ export function GoalScreen({ id, goalId }: { id: string; goalId: string }) {
       <motion.div variants={stagger.container} initial="hidden" animate="show" className="relative px-5">
         <motion.div variants={stagger.item} className="flex items-start justify-between gap-3">
           <div>
-            <div className="label" style={{ color: p.tint }}>{p.name} · Meta</div>
+            <div className="label" style={{ color: deep(p.tint) }}>{p.name} · Meta</div>
             <h1 className="mt-1.5 font-display text-[32px] font-semibold leading-[1.05] tracking-tight">{goal.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <LevelPill level={goal.level} />
-              <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-fog-200">Formato {goal.format}</span>
+              <span className="rounded-full bg-line/[0.06] px-2.5 py-1 text-[11px] font-semibold text-fog-200">Formato {goal.format}</span>
             </div>
           </div>
           <PuzzleArt p={p} size={78} />
@@ -77,7 +77,7 @@ export function GoalScreen({ id, goalId }: { id: string; goalId: string }) {
 
         <motion.h2 variants={stagger.item} className="mt-8 font-display text-[19px] font-semibold">Ruta de aprendizaje</motion.h2>
         <motion.ol variants={stagger.item} className="relative mt-4">
-          <div className="absolute bottom-4 left-[19px] top-4 w-[2px] rounded-full bg-white/[0.07]" />
+          <div className="absolute bottom-4 left-[19px] top-4 w-[2px] rounded-full bg-line/[0.07]" />
           {steps.map((s, i) => {
             const ok = isLearned(state, id, s.id)
             return (
@@ -85,7 +85,7 @@ export function GoalScreen({ id, goalId }: { id: string; goalId: string }) {
                 <button
                   onClick={() => { actions.toggleLearned(id, s.id); haptic(ok ? 'tap' : 'success') }}
                   aria-label={ok ? 'Marcar como pendiente' : 'Marcar como aprendido'}
-                  className={`relative z-10 mt-3 grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 transition-colors ${ok ? 'border-transparent text-ink-950' : 'border-white/15 bg-ink-950 text-fog-400'}`}
+                  className={`relative z-10 mt-3 grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 transition-colors ${ok ? 'border-transparent text-ink-950' : 'border-line/15 bg-ink-950 text-fog-400'}`}
                   style={ok ? { background: p.tint } : undefined}
                 >
                   <AnimatePresence mode="wait" initial={false}>
