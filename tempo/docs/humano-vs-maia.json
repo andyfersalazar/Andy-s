@@ -1,5 +1,21 @@
 [
  {
+  "banda": 600,
+  "red": 1100,
+  "posiciones": 2004,
+  "propio": 33.7,
+  "maia": 42.9,
+  "mixto": 43.1
+ },
+ {
+  "banda": 900,
+  "red": 1100,
+  "posiciones": 3431,
+  "propio": 35.5,
+  "maia": 46.9,
+  "mixto": 47.7
+ },
+ {
   "banda": 1100,
   "red": 1100,
   "posiciones": 3531,
@@ -32,19 +48,11 @@
   "mixto": 55.2
  },
  {
-  "banda": 600,
-  "red": 1100,
-  "posiciones": 2004,
-  "propio": 33.7,
-  "maia": 42.9,
-  "mixto": 43.1
- },
- {
-  "banda": 900,
-  "red": 1100,
-  "posiciones": 3431,
-  "propio": 35.5,
-  "maia": 46.9,
-  "mixto": 47.7
+  "banda": 1900,
+  "red": 1900,
+  "posiciones": 3043,
+  "propio": 42.4,
+  "maia": 55.7,
+  "mixto": 56.8
  }
 ]

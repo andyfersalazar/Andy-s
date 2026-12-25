@@ -94,4 +94,5 @@ export function burst(kind: 'win' | 'level') {
 }
 export async function copyText(t: string) { try { await navigator.clipboard.writeText(t); toast('Copiado', 'check'); return true } catch { return false } }
 export const nf = (n: number) => String(Math.round(n))
-export const ago = (t: number) => { const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : d < 7 ? `hace ${d} días` : new Date(t).toLocaleDateString('es', { day: 'numeric', month: 'short' }) }
+const MES = 'ene feb mar abr may jun jul ago sept oct nov dic'.split(' ') // Intl tarda decenas de ms la primera vez
+export const ago = (t: number) => { const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : d < 7 ? `hace ${d} días` : `${new Date(t).getDate()} ${MES[new Date(t).getMonth()]}` }

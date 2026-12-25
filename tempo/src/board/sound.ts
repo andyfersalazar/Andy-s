@@ -3,7 +3,7 @@
 import { still } from './board.ts'
 export type Snd = 'move' | 'capture' | 'castle' | 'check' | 'illegal' | 'mate' | 'good' | 'bad' | 'level' | 'win' | 'tick'
 let ctx: AudioContext | null = null, on = true, haptic = true
-const cache = new Map<string, AudioBuffer>()
+const cache = new Map<string, AudioBuffer>(), raw = new Map<string, Float32Array>(), SR = 44100
 export const setSound = (v: boolean) => { on = v }
 export const setHaptic = (v: boolean) => { haptic = v }
 
@@ -51,8 +51,15 @@ export function play(k: Snd) {
   unlock(); if (!ctx) return
   const v = Math.floor(Math.random() * 5), id = k + v
   let b = cache.get(id)
-  if (!b) { const d = render(k, v, ctx.sampleRate); b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); cache.set(id, b) }
+  if (!b) { const d = raw.get(id) ?? render(k, v, SR); b = ctx.createBuffer(1, d.length, SR); b.copyToChannel(d as Float32Array<ArrayBuffer>, 0); cache.set(id, b) }
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = .97 + Math.random() * .06; g.gain.value = .75 + Math.random() * .2
   s.connect(g).connect(ctx.destination); s.start()
 }
-addEventListener('pointerdown', unlock, { passive: true })
+// El contexto de audio tarda en crearse: se hace tras el primer toque, cuando ya ha terminado la animación que ese toque provoca.
+addEventListener('pointerup', () => { if (!ctx) setTimeout(() => 'requestIdleCallback' in window ? requestIdleCallback(unlock, { timeout: 1500 }) : unlock(), 900); else if (ctx.state === 'suspended') void ctx.resume() }, { passive: true })
+/** Prepara los golpes más usados de uno en uno, en los ratos libres. */
+export function prepare() {
+  const todo = (['move', 'capture', 'castle', 'check', 'illegal', 'tick', 'good', 'bad', 'mate'] as Snd[]).flatMap(k => [0, 1, 2, 3, 4].map(v => [k, v] as const))
+  const step = () => { const x = todo.shift(); if (!x) return; if (on) raw.set(x[0] + x[1], render(x[0], x[1], SR)); 'requestIdleCallback' in window ? requestIdleCallback(step) : setTimeout(step, 60) }
+  step()
+}

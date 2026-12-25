@@ -38,9 +38,12 @@ export let S: State = read() ?? defaults()
 
 const subs = new Set<() => void>()
 let timer = 0
-const flush = () => { timer = 0; if (mem) return; try { localStorage.setItem(KEY, JSON.stringify(S)) } catch { /* sin espacio: queda la copia de IndexedDB */ } void import('./backup.ts').then(m => m.mirror(S)) }
+const flush = () => { timer = 0; if (mem) return; try { localStorage.setItem(KEY, JSON.stringify(S)) } catch { /* sin espacio: queda la copia de IndexedDB */ } if (!late) late = window.setTimeout(copy, 4000) }
+let late = 0 // la copia de seguridad va con calma: como mucho una cada cuatro segundos
+const copy = () => { clearTimeout(late); late = 0; void import('./backup.ts').then(m => m.mirror(S)) }
 export function set(f: (s: State) => void) { f(S); S = { ...S }; subs.forEach(x => x()); if (!timer) timer = window.setTimeout(flush, 250) }
 export function replace(o: State) { S = merge(o); subs.forEach(x => x()); flush() }
+addEventListener('visibilitychange', () => { if (document.hidden && late) copy() })
 addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); timer = 0; if (!mem) try { localStorage.setItem(KEY, JSON.stringify(S)) } catch { /* nada */ } } })
 export function useS(): State { const [, r] = useState(0); useEffect(() => { const f = () => r(n => n + 1); subs.add(f); return () => { subs.delete(f) } }, []); return S }
 export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }

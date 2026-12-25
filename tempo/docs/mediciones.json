@@ -1,0 +1,50 @@
+{
+ "carga": {
+  "primera_senal_ms": 252,
+  "inicio_utilizable_ms": 1188,
+  "peor_utilizable_ms": 1212,
+  "siguientes_ms": 269,
+  "peor_siguiente_ms": 298,
+  "repeticiones": [
+   5,
+   9
+  ]
+ },
+ "cuadros": {
+  "mover": {
+   "fps": 60,
+   "peor_ms": 16.8,
+   "mas_de_34ms": 0,
+   "cuadros": 157
+  },
+  "capturar": {
+   "fps": 60,
+   "peor_ms": 16.8,
+   "mas_de_34ms": 0,
+   "cuadros": 266
+  },
+  "arrastrar": {
+   "fps": 60,
+   "peor_ms": 16.8,
+   "mas_de_34ms": 0,
+   "cuadros": 86
+  },
+  "hoja": {
+   "fps": 60,
+   "peor_ms": 16.8,
+   "mas_de_34ms": 0,
+   "cuadros": 264
+  },
+  "pestanas": {
+   "fps": 59.5,
+   "peor_ms": 33.4,
+   "mas_de_34ms": 0,
+   "cuadros": 128
+  }
+ },
+ "consejo": {
+  "mediana_ms": 490,
+  "peor_ms": 588,
+  "consejos": 14
+ }
+}

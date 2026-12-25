@@ -23,7 +23,7 @@ function List() {
 }
 function Board1({ code }: { code: string }) {
   const d = useMemo(() => decode(code), []), [, up] = useReducer((n: number) => n + 1, 0), [promo, ask] = usePromo(), st = useMemo(() => new Stage(), []), known = useS().friends.find(f => f.code.slice(0, 4) === d?.id)
-  const v = useRef({ g: d?.g ?? new Game(), sent: false, moved: false }).current, me = known?.me ?? v.g.pos.turn
+  const v = useRef({ g: d?.g ?? new Game(), sent: false, moved: false, me: (known?.me ?? d?.g.pos.turn ?? 0) as 0 | 1 }).current, me = v.me // el color se fija al abrir; no cambia al mover
   st.askPromo = ask
   const keep = (c: string) => set(s => { s.friends = [{ code: c, at: Date.now(), me }, ...s.friends.filter(f => f.code.slice(0, 4) !== d!.id)].slice(0, 30) })
   const end = () => { const o = v.g.outcome(); if (!o || !d) return; void saveOnce(d.id, v.g, me, o.winner, o.why) }
