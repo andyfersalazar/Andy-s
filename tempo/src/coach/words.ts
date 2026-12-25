@@ -54,3 +54,6 @@ export function costWords(loss: number): string {
   if (loss >= 80) return 'un peón';
   return 'menos de un peón';
 }
+
+/** La misma valoración, contada en pasado: «tenías una ventaja clara». */
+export const balancePast = (cp: number): string => balanceWords(cp).replace('Tienes', 'tenías').replace('Tu rival tiene', 'tu rival tenía').replace('La posición está', 'la posición estaba');

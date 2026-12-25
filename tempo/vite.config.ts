@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
 /** Deja Stockfish junto a la aplicación: el .js busca su .wasm en la misma carpeta. */
@@ -18,9 +18,10 @@ function inlineCss(): Plugin {
 }
 export default defineConfig({
   base: './',
+  define: { __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
   plugins: [motor(), inlineCss()],
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } } as never,
   worker: { format: 'es' },
-  build: { target: 'es2022', assetsInlineLimit: 0, modulePreload: { polyfill: false }, chunkSizeWarningLimit: 900 },
+  build: { target: 'es2022', cssCodeSplit: false, assetsInlineLimit: 0, modulePreload: { polyfill: false, resolveDependencies: (_f, d) => d.filter(x => !x.endsWith('.css')) }, chunkSizeWarningLimit: 900 },
   server: { port: 5173 },
 });

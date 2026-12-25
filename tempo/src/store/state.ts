@@ -10,7 +10,7 @@ export interface Settings {
 }
 export interface SavedGame {
   start: string; moves: number[]; mode: 'rival' | 'local' | 'final' | 'posicion'; rival?: string; mind?: number; color: 0 | 1; coach: boolean;
-  clock: { base: number; inc: number } | null; left?: [number, number]; at: number; rivalElo?: number; endId?: string;
+  clock: { base: number; inc: number } | null; left?: [number, number]; at: number; rivalElo?: number; endId?: string; rule?: 'gana' | 'corona' | 'tablas';
 }
 export interface CustomPos { id: string; fen: string; goal: string; name: string; at: number; best?: string; solved?: boolean }
 export interface FriendGame { id: string; moves: number[]; me: 0 | 1; name: string; at: number; done?: string }

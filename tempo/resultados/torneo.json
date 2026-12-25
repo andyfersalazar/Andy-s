@@ -1,0 +1,175 @@
+{
+  "fecha": "2026-12-25",
+  "escalera": [
+    {
+      "superior": "Carmen",
+      "inferior": "Nico",
+      "partidas": 36,
+      "victorias": 20,
+      "tablas": 14,
+      "derrotas": 2,
+      "puntos": "27/36",
+      "pct": 75,
+      "difElo": 191,
+      "jugadas": 71
+    },
+    {
+      "superior": "Tomás",
+      "inferior": "Carmen",
+      "partidas": 36,
+      "victorias": 25,
+      "tablas": 9,
+      "derrotas": 2,
+      "puntos": "29.5/36",
+      "pct": 81.9,
+      "difElo": 263,
+      "jugadas": 61
+    },
+    {
+      "superior": "Lucía",
+      "inferior": "Tomás",
+      "partidas": 36,
+      "victorias": 22,
+      "tablas": 2,
+      "derrotas": 12,
+      "puntos": "23/36",
+      "pct": 63.9,
+      "difElo": 99,
+      "jugadas": 40
+    },
+    {
+      "superior": "Bruno",
+      "inferior": "Lucía",
+      "partidas": 40,
+      "victorias": 23,
+      "tablas": 3,
+      "derrotas": 14,
+      "puntos": "24.5/40",
+      "pct": 61.3,
+      "difElo": 80,
+      "jugadas": 44
+    },
+    {
+      "superior": "Inés",
+      "inferior": "Bruno",
+      "partidas": 40,
+      "victorias": 23,
+      "tablas": 4,
+      "derrotas": 13,
+      "puntos": "25/40",
+      "pct": 62.5,
+      "difElo": 89,
+      "jugadas": 46
+    },
+    {
+      "superior": "Mateo",
+      "inferior": "Inés",
+      "partidas": 40,
+      "victorias": 37,
+      "tablas": 0,
+      "derrotas": 3,
+      "puntos": "37/40",
+      "pct": 92.5,
+      "difElo": 436,
+      "jugadas": 43
+    },
+    {
+      "superior": "Valeria",
+      "inferior": "Mateo",
+      "partidas": 36,
+      "victorias": 24,
+      "tablas": 8,
+      "derrotas": 4,
+      "puntos": "28/36",
+      "pct": 77.8,
+      "difElo": 218,
+      "jugadas": 54
+    },
+    {
+      "superior": "Aurelio",
+      "inferior": "Valeria",
+      "partidas": 36,
+      "victorias": 36,
+      "tablas": 0,
+      "derrotas": 0,
+      "puntos": "36/36",
+      "pct": 100,
+      "difElo": 727,
+      "jugadas": 35
+    },
+    {
+      "superior": "Sombra",
+      "inferior": "Aurelio",
+      "partidas": 36,
+      "victorias": 18,
+      "tablas": 18,
+      "derrotas": 0,
+      "puntos": "27/36",
+      "pct": 75,
+      "difElo": 191,
+      "jugadas": 74
+    }
+  ],
+  "regalos": [
+    {
+      "rival": "Nico",
+      "jugadas": 2557,
+      "regalos": 5,
+      "porcentaje": 0.2
+    },
+    {
+      "rival": "Carmen",
+      "jugadas": 4771,
+      "regalos": 9,
+      "porcentaje": 0.19
+    },
+    {
+      "rival": "Tomás",
+      "jugadas": 3639,
+      "regalos": 19,
+      "porcentaje": 0.52
+    },
+    {
+      "rival": "Lucía",
+      "jugadas": 3049,
+      "regalos": 9,
+      "porcentaje": 0.3
+    },
+    {
+      "rival": "Bruno",
+      "jugadas": 3579,
+      "regalos": 2,
+      "porcentaje": 0.06
+    },
+    {
+      "rival": "Inés",
+      "jugadas": 3569,
+      "regalos": 6,
+      "porcentaje": 0.17
+    },
+    {
+      "rival": "Mateo",
+      "jugadas": 3500,
+      "regalos": 0,
+      "porcentaje": 0
+    },
+    {
+      "rival": "Valeria",
+      "jugadas": 3205,
+      "regalos": 2,
+      "porcentaje": 0.06
+    },
+    {
+      "rival": "Aurelio",
+      "jugadas": 3931,
+      "regalos": 9,
+      "porcentaje": 0.23
+    },
+    {
+      "rival": "Sombra",
+      "jugadas": 2674,
+      "regalos": 5,
+      "porcentaje": 0.19
+    }
+  ]
+}

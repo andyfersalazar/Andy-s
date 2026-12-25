@@ -24,7 +24,7 @@ export function pick(all: Puzzle[], elo: number, theme?: Theme, not: string[] = 
 
 const GAPS = [1, 3, 7, 16, 35, 80];
 /** Registra un intento: ajusta el nivel, el repaso y los temas. */
-export function record(p: Puzzle, ok: boolean, o: { rated?: boolean; review?: boolean } = {}): number {
+export function record(p: Puzzle, ok: boolean, o: { rated?: boolean; review?: boolean; theme?: Theme } = {}): number {
   let delta = 0;
   update(s => {
     if (o.rated !== false) {
@@ -41,7 +41,7 @@ export function record(p: Puzzle, ok: boolean, o: { rated?: boolean; review?: bo
       s.srs = srs;
     }
   });
-  const main = p.themes[0];
+  const main = o.theme ?? p.themes[0];
   if (main) noteTheme(main, ok);
   return delta;
 }

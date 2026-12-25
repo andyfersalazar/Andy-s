@@ -16,6 +16,8 @@ export type Mode = 'rival' | 'local' | 'final' | 'posicion';
 export interface Config {
   mode: Mode; start?: string; moves?: Move[]; rival?: string; mind?: number; rivalElo?: number; color: Color; coach: boolean;
   clock: { base: number; inc: number } | null; left?: [number, number]; endId?: string;
+  /** Finales: cuándo se da por conseguido el objetivo. */
+  rule?: 'gana' | 'corona' | 'tablas';
 }
 export interface Result { score: 0 | 0.5 | 1; winner: Color | null; why: string }
 export type CoachState =
@@ -72,6 +74,8 @@ export class Session {
   get mind(): number { return this.cfg.mind ?? this.rival?.mind ?? 1200; }
   get over(): boolean { return this.result.value !== null; }
   get myTurn(): boolean { return this.cfg.mode === 'local' || this.pos.turn === this.cfg.color; }
+  /** En finales y posiciones propias el entrenador da pistas, no la solución. */
+  get arrows(): boolean { return state.value.settings.coach === 'flechas' && this.cfg.mode === 'rival'; }
   get coached(): boolean { return this.cfg.coach && this.cfg.mode !== 'local'; }
   posAt(ply: number): Position { const p = new Position(this.start); for (let i = 0; i < ply; i++) p.make(this.moves[i]); return p; }
   bump(): void { this.tick.value++; }
@@ -186,6 +190,8 @@ export class Session {
         await this.pause(t0, 420);
         if (g !== this.gen) return;
         this.thinking.value = false;
+        const met = this.goalMet(l[0]?.score);
+        if (met) { this.end(met); return; }
         this.apply(m);
         this.next();
         return;
@@ -223,6 +229,14 @@ export class Session {
       if (ms.length) { this.apply(ms[0]); this.next(); }
     }
   }
+  /** Un final se da por logrado al coronar con ventaja decisiva o al sostener las tablas. */
+  private goalMet(rivalScore?: number): Result | null {
+    const { rule, color } = this.cfg, last = this.moves.at(-1);
+    if (!rule || rivalScore === undefined || !last) return null;
+    if (rule === 'corona' && promo(last) && rivalScore < -500) return { score: 1, winner: color, why: 'al coronar con ventaja decisiva' };
+    if (rule === 'tablas' && this.moves.length >= 30 && Math.abs(rivalScore) < 120) return { score: 0.5, winner: null, why: 'defensa sostenida quince jugadas' };
+    return null;
+  }
   private pause(t0: number, ms: number): Promise<void> { return new Promise(r => setTimeout(r, Math.max(0, ms - (performance.now() - t0)))); }
   /** Las posiciones difíciles se piensan más; con poco reloj, menos. */
   private pace(d: number, book: boolean): number {
@@ -242,13 +256,13 @@ export class Session {
     this.advised = { ply, a };
     const last = this.judgements.at(-1);
     const cause = findCause(this.judgements, ply - 2, a.score);
-    this.coach.value = { k: 'consejo', a, hint: 0, shown: state.value.settings.coach === 'flechas' && ply > 0 };
+    this.coach.value = { k: 'consejo', a, hint: 0, shown: this.arrows && ply > 0 };
     // Si el problema viene de antes y no se ha explicado aún, se señala la causa.
     if (cause && !(cause as any).told && last && last !== cause && last.lossW < 0.1) { (cause as any).told = true; this.coach.value = { k: 'causa', j: cause }; }
     if (state.value.settings.voice && this.coach.value.k === 'consejo') speak(a.intent);
   }
   /** Vuelve del aviso de causa al consejo normal. */
-  resumeAdvice(): void { const a = this.advised; if (a && a.ply === this.moves.length) this.coach.value = { k: 'consejo', a: a.a, hint: 0, shown: state.value.settings.coach === 'flechas' }; else if (this.myTurn) void this.advice(); }
+  resumeAdvice(): void { const a = this.advised; if (a && a.ply === this.moves.length) this.coach.value = { k: 'consejo', a: a.a, hint: 0, shown: this.arrows }; else if (this.myTurn) void this.advice(); }
 
   private async judgeMove(prior: Move[], m: Move, ply: number, over: boolean): Promise<void> {
     const g = ++this.gen, known = this.advised?.ply === ply ? this.advised.a.scored : undefined;
@@ -337,7 +351,7 @@ export class Session {
   snapshot(): SavedGame {
     return {
       start: this.start, moves: this.moves.slice(), mode: this.cfg.mode, rival: this.cfg.rival, mind: this.cfg.mind, rivalElo: this.cfg.rivalElo, color: this.cfg.color, coach: this.cfg.coach,
-      clock: this.cfg.clock, left: this.cfg.clock ? [...this.clock] : undefined, at: Date.now(), endId: this.cfg.endId,
+      clock: this.cfg.clock, left: this.cfg.clock ? [...this.clock] : undefined, at: Date.now(), endId: this.cfg.endId, rule: this.cfg.rule,
     };
   }
   private store(): void {

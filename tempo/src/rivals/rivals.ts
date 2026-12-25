@@ -56,7 +56,7 @@ export const RIVALS: Rival[] = [
     says: { start: ['Suerte. Piezas fuera y a jugar.', 'Hoy he repasado la Italiana.'], good: ['Todo en su sitio.', 'Eso estaba en el plan.'], bad: ['Uy, eso me complica.', 'Respira, Lucía…'], win: ['¡El orden da sus frutos!'], lose: ['Me has desordenado todo. Bien jugado.'], draw: ['Justo reparto.'], resign: ['No tengo defensa. Me rindo, bien jugado.'] },
   },
   {
-    id: 'bruno', name: 'Bruno', elo: 1350, mind: 1350, piece: 'r', hue: 262, style: 'Práctico',
+    id: 'bruno', name: 'Bruno', elo: 1350, mind: 1390, piece: 'r', hue: 262, style: 'Práctico',
     about: 'Cambia piezas a la primera ocasión para simplificar.',
     weak: 'finales', weakText: 'Simplifica demasiado y no domina los finales.', tip: 'Acepta los cambios si tu estructura de peones es mejor.',
     bias: { cambioIgual: 1.7, captura: 0.3 }, white: ['e4 e5 Nf3 Nc6 Bb5 a6 Bxc6', 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4', 'e4 c6 d4 d5 exd5', 'e4 e6 d4 d5 exd5'],
@@ -64,7 +64,7 @@ export const RIVALS: Rival[] = [
     says: { start: ['Menos piezas, menos líos.', 'Vamos al grano.'], good: ['Una menos.', 'Simple y limpio.'], bad: ['Eso no entraba en la cuenta.', 'Mmm. Incómodo.'], win: ['Lo sencillo funciona.'], lose: ['Cambié de más. Buena partida.'], draw: ['Lógico.'], resign: ['Las cuentas no salen. Me rindo.'] },
   },
   {
-    id: 'ines', name: 'Inés', elo: 1600, mind: 1560, piece: 'n', hue: 12, style: 'Atacante',
+    id: 'ines', name: 'Inés', elo: 1600, mind: 1610, piece: 'n', hue: 12, style: 'Atacante',
     about: 'Gambitos, sacrificios y todas las piezas contra tu rey.',
     weak: 'pasado', weakText: 'Entrega material de más por atacar.', tip: 'Acepta el regalo, cambia piezas y defiende con calma.',
     bias: { haciaRey: 0.4, jaque: 0.6, ataca: 0.2, dejaColgada: 0.12, regalo: 0.12, retrocede: -0.5, cambioIgual: -0.9 }, white: ['e4 e5 f4 exf4 Nf3', 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4', 'e4 c5 d4 cxd4 c3', 'e4 e6 d4 d5 Nc3 Bb4 e5'],

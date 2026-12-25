@@ -46,5 +46,15 @@ idle(() => {
     if (r) { state.value = r; notify('Recuperamos tu progreso de una copia', 'history'); }
   });
   preload(['partida', 'jugar', 'entrenar', 'ejercicios', 'progreso', 'leccion', 'revision']);
-  if ('serviceWorker' in navigator && import.meta.env.PROD && location.protocol === 'https:' || (import.meta.env.PROD && location.hostname === 'localhost')) navigator.serviceWorker?.register('./sw.js').catch(() => { /* sin instalación aquí */ });
+  offline();
 });
+
+/** Guarda la aplicación para usarla sin conexión y, en cuanto puede, también el motor potente. */
+function offline(): void {
+  const sw = navigator.serviceWorker, ok = import.meta.env.PROD && (location.protocol === 'https:' || location.hostname === 'localhost') && document.querySelector('meta[name="tempo-sin-sw"]') === null;
+  if (!sw || !ok) return;
+  sw.register('./sw.js').then(r => {
+    r.addEventListener('updatefound', () => { const n = r.installing; n?.addEventListener('statechange', () => { if (n.state === 'installed' && sw.controller) notify('Hay una versión nueva. La verás al volver a abrir Tempo.', 'refresh'); }); });
+    return sw.ready;
+  }).then(r => { r?.active?.postMessage('motor'); }, () => { /* sin instalación aquí */ });
+}

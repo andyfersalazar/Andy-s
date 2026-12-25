@@ -3,7 +3,7 @@ import { signal } from '@preact/signals';
 import type { Color } from '../core/chess';
 import { putGame, type GameRecord } from '../store/archive';
 import { dayKey } from '../store/days';
-import { logDay, newElo, noteTheme, state, update } from '../store/state';
+import { logDay, newElo, noteTheme, passStep, planDone, state, update } from '../store/state';
 import { rivalById } from '../rivals/rivals';
 import { openingName } from '../data/names';
 import { grant, type Badge } from './badges';
@@ -33,7 +33,13 @@ export function playRival(id: string, o: Partial<Config> = {}): Session {
 
 function finish(s: Session, r: Result): void {
   const c = s.cfg;
-  if (c.mode === 'final' || c.mode === 'posicion') { outro.value = null; return; }
+  if (c.mode === 'final' || c.mode === 'posicion') {
+    outro.value = null;
+    const won = c.rule === 'tablas' ? r.score >= 0.5 : r.score === 1;
+    if (c.endId && won) { if (c.mode === 'final') { passStep('final-' + c.endId); planDone('final-' + c.endId); } else update(x => { x.custom = x.custom.map(p => (p.id === c.endId ? { ...p, solved: true } : p)); }); }
+    logDay({ lessons: 1 });
+    return;
+  }
   if (s.moves.length < 2) { outro.value = null; return; }
   const before = state.value, rival = s.rival, rated = !c.coach && c.mode === 'rival', rElo = c.rivalElo ?? rival?.elo;
   let delta = 0, firstWin = false;
@@ -55,6 +61,8 @@ function finish(s: Session, r: Result): void {
     result: r.score, why: r.why, rated, eloAfter: rated ? state.value.elo : undefined, eloDelta: rated ? delta : undefined, mode: c.mode, opening: openingName(s.moves),
   };
   void putGame(rec);
+  // Las puntuadas se analizan solas: así el plan de mañana conoce los fallos reales.
+  if (rated && rec.moves.length > 7) setTimeout(() => void import('./review').then(m => m.reviewOf(rec)).catch(() => {}), 900);
   const a = levelOf(before.elo), b = levelOf(state.value.elo);
   outro.value = { rec, delta, levelUp: b.i > a.i ? b.name : null, firstWin, badges: grant() };
 }

@@ -57,7 +57,7 @@ export default function Ejercicios({ arg }: { arg: string }): JSX.Element {
     const r = [...res, ok], first = res.length === i;
     if (!first) return;
     setRes(r);
-    if (cur) { record(cur, ok, { rated: mode !== 'nivel', review: mode === 'repaso' }); logDay({ puzzles: 1, solved: ok ? 1 : 0 }); }
+    if (cur) { record(cur, ok, { rated: mode !== 'nivel', review: mode === 'repaso', theme }); logDay({ puzzles: 1, solved: ok ? 1 : 0 }); }
     if (mode === 'reto') finish(r);
     if (mode === 'rapido') { if (r.filter(x => !x).length >= 3) { finish(r); return; } await new Promise(q => setTimeout(q, ok ? 260 : 900)); void advance(r); }
   };

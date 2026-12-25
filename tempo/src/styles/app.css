@@ -70,10 +70,10 @@ h3{font-size:16px;font-weight:620}
 .btn.alt{background:var(--soft);color:var(--ink)}
 .btn.alt:active{background:var(--soft2)}
 .btn.bare{background:none;color:var(--accent);min-height:44px;font-size:16px}
-.btn.sm{min-height:44px;font-size:15.5px;padding:6px 14px;width:auto;flex:1}
+.btn.sm{white-space:nowrap;min-height:44px;font-size:15.5px;padding:6px 14px;width:auto;flex:1}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .btns{display:flex;gap:8px}
-.chip{min-height:44px;padding:0 16px;border-radius:22px;background:var(--soft);font-weight:550;font-size:15px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .16s,color .16s}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--soft);font-weight:550;font-size:15px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .16s,color .16s}
 .chip.on{background:var(--ink);color:var(--bg)}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:0 calc(-1*var(--m));padding:2px var(--m);scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -171,6 +171,7 @@ button.item:active{background:var(--soft)}
 .key{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:0}
 .key.ok{background:var(--ar-ok)}.key.bad{background:var(--ar-bad)}.key.warn{background:var(--ar-warn)}
 .moves{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;align-items:center;margin:0 -4px}
+.moves>*{flex:none}
 .moves::-webkit-scrollbar{display:none}
 .moves button{min-width:44px;min-height:44px;padding:0 7px;border-radius:8px;font-weight:550;font-size:15px;color:var(--ink);white-space:nowrap}
 .moves button.on{background:var(--soft2)}
@@ -212,7 +213,7 @@ button.item:active{background:var(--soft)}
 .week .on i{background:var(--accent)}.week .sh i{background:var(--soft2);color:var(--ink)}.week .now{color:var(--ink);font-weight:650}
 .week .now:not(.on) i{box-shadow:inset 0 0 0 2px var(--accent)}
 .badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px}
-.badges li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;font-size:13.5px;line-height:1.25;font-weight:550}
+.badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;font-size:13.5px;line-height:1.25;font-weight:550;width:100%}
 .badges i{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--mute)}
 .badges .on i{background:var(--accent);color:var(--on)}
 .badges li:not(.on){color:var(--mute)}
@@ -267,3 +268,32 @@ button.item:active{background:var(--soft)}
 @media (max-width:374px){:root{--m:14px}.coach .txt{font-size:15px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 .w44{position:static!important;width:44px!important;height:44px!important;flex:none}
+.tips li{position:relative;padding-left:18px;color:var(--mute);line-height:1.4}
+.tips li+li{margin-top:6px}
+.tips li::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+/* ---------- Gráfica ---------- */
+.chart{position:relative;margin:0 6px}
+.plot{position:absolute;inset:0;touch-action:pan-y;cursor:crosshair}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plot polyline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.plot polygon{fill:var(--accent);opacity:.1}
+.tick{position:absolute;left:0;right:0;height:1px;background:var(--line);pointer-events:none}
+.tick em{position:absolute;left:0;bottom:2px;font-style:normal;font-size:12.5px;line-height:1.1;color:var(--mute);font-feature-settings:"tnum"}
+.pt{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg);pointer-events:none}
+.cross{position:absolute;top:0;bottom:0;width:1px;background:var(--mute);opacity:.6;pointer-events:none}
+.tip{position:absolute;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13.5px;font-weight:550;padding:5px 9px;border-radius:8px;white-space:nowrap;pointer-events:none;z-index:3}
+.dot{position:absolute;width:44px;height:44px;margin:-22px;display:grid;place-items:center;z-index:2}
+.dot i{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px var(--bg)}
+.dot.bad i{background:var(--ar-bad)}
+.dot.ok i{background:var(--ar-ok);border-radius:4px;transform:rotate(45deg)}
+.story{display:flex;flex-direction:column;gap:12px;font-size:17px;line-height:1.45;padding:8px 0 4px}
+.link{color:var(--accent);font-weight:580;min-height:44px;padding:0 4px;margin:-8px -4px}
+.btn.danger{background:var(--bad);color:var(--bg)}
+.pv{width:44px;height:44px;display:block}.pv svg{width:100%;height:100%;display:block}
+textarea.inp{resize:vertical;font-size:16px}
+.clip{overflow:hidden;text-overflow:ellipsis}
+.warnt{color:var(--warn);font-weight:550}
+.game.editor .boardbox{width:min(100%,calc(100dvh - 322px - var(--sat) - var(--sab)))}
+.edit .pal button{aspect-ratio:auto;height:44px}
+.edit .pal i{width:36px;height:36px}

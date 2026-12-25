@@ -89,6 +89,9 @@ export async function judge(start: string, moves: Move[], move: Move, known?: Sc
   const sfAfter = strong() && !seen ? await stockfish({ start, moves: [...moves, move], ms: 220 }) : undefined;
   return call('judge', { start, moves, move, known, sfAfter, ms: 200 });
 }
+/** Valora una jugada con análisis ya hechos de la posición anterior y la siguiente (para la revisión). */
+export const judgeWith = (start: string, moves: Move[], move: Move, known: Evaled[], after: Evaled[]): Promise<Judgement> =>
+  call('judge', { start, moves, move, known, sfAfter: after.length ? after.map(l => ({ score: l.score, pv: l.pv.map(moveToUci) })) : undefined, ms: 120 });
 export interface Evaled { move: Move; score: number; pv: Move[] }
 /** Mejores jugadas con el motor más fuerte disponible. */
 export async function bestLines(start: string, moves: Move[], o: { ms?: number; nodes?: number; multipv?: number } = {}): Promise<Evaled[]> {

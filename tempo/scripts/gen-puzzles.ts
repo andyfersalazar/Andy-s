@@ -5,8 +5,8 @@
 import { fork } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { themesOf } from '../src/coach/motifs';
-import { Position, START_FEN, moveToUci, uciToMove, type Move } from '../src/core/chess';
+import { motifOf, themesOf } from '../src/coach/motifs';
+import { Position, START_FEN, isCapture, moveToUci, to, uciToMove, type Move } from '../src/core/chess';
 import { winP } from '../src/rivals/features';
 import { policy } from '../src/rivals/mind';
 import { Searcher } from '../src/engine/search';
@@ -32,6 +32,8 @@ async function run(sf: SF, moves: string[]): Promise<any[]> {
     const sc = q[0]?.score ?? 0, was = -prev;
     prev = sc;
     if (sc < 160 || (was > 450 && sc < 29000) || !unique(q)) continue;
+    // SIN_FACILES=1: descarta las capturas evidentes, que ya sobran.
+    if (process.env.SIN_FACILES && sc < 29000) { const f = uciToMove(p, q[0].pv[0]), t = motifOf(p, f); if (t?.theme === 'colgada' && isCapture(f) && !p.attackers(to(f), (p.turn ^ 1) as 0 | 1).length) continue; }
     // Construye la línea mientras la solución sea única.
     const line: Move[] = [], r = p.clone();
     let end = 0, ok = true, finalScore = 0;

@@ -4,13 +4,15 @@ import { play } from '../audio/wood';
 import { hush } from '../audio/voice';
 import { BoardBox, Avatar, Icon, Item, Seg, Top, cls, closeSheet, copyText, notify, openSheet } from '../ui/kit';
 import type { Arrow, Board, Mark } from '../ui/board';
-import { Position, from, sqName, to, toSan, type Color, type Move } from '../core/chess';
+import { Position, START_FEN, from, sqName, to, toSan, type Color, type Move } from '../core/chess';
 import { cap, moveWords, balanceWords, costWords } from '../coach/words';
 import { live, outro, playRival, resumeGame, startGame } from '../game/live';
 import type { Session } from '../game/session';
 import { countUp, levelFx, mateFx, winFx } from '../ui/fx';
 import { go } from '../ui/router';
 import { setting, state } from '../store/state';
+import { nextStep } from '../train/path';
+import { endgameById } from '../data/endgames';
 import { isMate } from '../engine/search';
 
 const VAL = [0, 1, 3, 3, 5, 9, 0];
@@ -83,12 +85,12 @@ function CoachPanel({ s }: { s: Session }): JSX.Element {
   }
   if (c.k !== 'consejo') return <div class="coach" />;
   const { a } = c;
-  if (state.value.settings.coach === 'preguntas' && !c.shown) {
+  if (!s.arrows && !c.shown) {
     const h = c.hint ? a.hints[c.hint - 1] : null;
     return (
       <div class="coach" role="status">
-        <div class="txt">{h ? <p class="lead">{h.text}</p> : <><p>{a.threat ? 'Antes de mover, mira qué ha cambiado con la última jugada.' : a.intent}</p><p class="mute">Decide tu jugada o pide una pista.</p></>}</div>
-        <div class="btns"><button class="btn sm" onClick={() => s.nextHint()}><Icon n="bulb" s={20} />{c.hint ? 'Otra pista' : 'Dame una pista'}</button><button class="btn alt sm" onClick={() => s.reveal()}>Ver la jugada</button></div>
+        <div class="txt">{h ? <p class="lead">{h.text}</p> : <><p>{!s.moves.length && s.cfg.endId ? endgameById(s.cfg.endId)?.idea ?? 'Tómate tu tiempo: mira jaques, capturas y amenazas.' : a.threat ? 'Antes de mover, mira qué ha cambiado con la última jugada.' : a.intent}</p><p class="mute">Decide tu jugada o pide una pista.</p></>}</div>
+        <div class="btns"><button class="btn sm" onClick={() => s.nextHint()}><Icon n="bulb" s={20} />{c.hint ? 'Otra pista' : 'Pista'}</button><button class="btn alt sm" onClick={() => s.reveal()}>Ver la jugada</button></div>
       </div>
     );
   }
@@ -109,6 +111,7 @@ function EndCard({ s }: { s: Session }): JSX.Element {
   const r = s.result.value!, o = outro.value, n = useRef<HTMLElement>(null);
   useEffect(() => { if (o && n.current && o.rec.rated) countUp(n.current, o.rec.eloAfter! - o.delta, o.rec.eloAfter!); }, [o]);
   const local = s.cfg.mode === 'local';
+  if (s.cfg.mode === 'final' || s.cfg.mode === 'posicion') return <GoalEnd s={s} />;
   const head = local ? (r.winner === null ? 'Tablas' : r.winner ? 'Ganan las negras' : 'Ganan las blancas') : r.score === 1 ? '¡Has ganado!' : r.score ? 'Tablas' : s.rival ? `Gana ${s.rival.name}` : 'No ha podido ser';
   const again = () => { if (s.rival) playRival(s.rival.id, { coach: s.cfg.coach, clock: s.cfg.clock, color: (s.cfg.color ^ 1) as Color, mind: s.cfg.mode === 'rival' && s.rival.id === 'eco' ? undefined : s.cfg.mind }); else startGame({ ...s.cfg, moves: [], left: undefined }); };
   return (
@@ -124,6 +127,22 @@ function EndCard({ s }: { s: Session }): JSX.Element {
       <div class="stack g8" style={{ marginTop: 'auto' }}>
         {o && s.moves.length > 7 ? <button class="btn" onClick={() => go('revision-' + o.rec.id)}>Revisar la partida</button> : null}
         <div class="btns"><button class="btn alt sm" onClick={again}><Icon n="repeat" s={20} />Revancha</button><button class="btn alt sm" onClick={() => go('jugar')}>Otro rival</button></div>
+      </div>
+    </div>
+  );
+}
+
+/** Cierre de un final o de una posición del editor. */
+function GoalEnd({ s }: { s: Session }): JSX.Element {
+  const r = s.result.value!, won = s.cfg.rule === 'tablas' ? r.score >= 0.5 : r.score === 1, fin = s.cfg.mode === 'final';
+  const step = fin ? nextStep(state.value) : null;
+  return (
+    <div class="endcard" role="status">
+      <div><h2>{won ? '¡Conseguido!' : r.score ? 'Se escapó: tablas' : 'Todavía no'}</h2><p class="mute">{cap(r.why)}.</p></div>
+      {!won && <p>{s.cfg.rule !== 'tablas' && r.why.includes('ahogado') ? 'El rey rival se quedó sin jugadas y sin estar en jaque. Antes de cada jugada, comprueba que le dejas una casilla.' : 'Inténtalo otra vez y pide una pista cuando dudes.'}</p>}
+      <div class="stack g8" style={{ marginTop: 'auto' }}>
+        {won && step ? <button class="btn" onClick={() => go(step.to)}>Siguiente: {step.title}</button> : <button class="btn" onClick={() => startGame({ ...s.cfg, moves: [], left: undefined })}>{won ? 'Repetir' : 'Intentarlo otra vez'}</button>}
+        <button class="btn bare" onClick={() => go(fin ? 'entrenar' : 'editor')}>{fin ? 'Volver a entrenar' : 'Volver al editor'}</button>
       </div>
     </div>
   );
@@ -198,7 +217,7 @@ export default function Partida(): JSX.Element | null {
         {!mine && r && <Avatar r={r} s={36} />}
         <div class="b">
           <div class="who-n">{name} {!local && <span class="mute num" style={{ fontWeight: 450 }}>{mine ? state.value.elo : r ? s.cfg.rivalElo ?? r.elo : ''}</span>}</div>
-          {!mine && s.thinking.value ? <div class="who-s">Pensando <span class="dots"><i /><i /><i /></span></div> : <Captured pos={pos} c={col} /> }
+          {!mine && s.thinking.value ? <div class="who-s">Pensando <span class="dots"><i /><i /><i /></span></div> : s.start === START_FEN ? <Captured pos={pos} c={col} /> : null}
         </div>
         {mine && !local && !over && (s.cfg.coach || !r) && <>
           <button class="ib" aria-label="Deshacer jugada" disabled={!s.canUndo} style={{ opacity: s.canUndo ? 1 : 0.3 }} onClick={() => s.undo()}><Icon n="arrow-back-up" /></button>
@@ -208,7 +227,7 @@ export default function Partida(): JSX.Element | null {
       </div>
     );
   };
-  const title = local ? 'Dos jugadores' : s.cfg.mode === 'rival' ? (s.cfg.coach ? 'Con entrenador' : 'Puntuada') : s.cfg.mode === 'final' ? 'Final' : 'Posición';
+  const title = local ? 'Dos jugadores' : s.cfg.mode === 'rival' ? (s.cfg.coach ? 'Con entrenador' : 'Puntuada') : s.cfg.mode === 'final' ? endgameById(s.cfg.endId!)?.title ?? 'Final' : 'Posición';
   return (
     <div class="game">
       <Top title={title} onBack={() => go(s.cfg.mode === 'final' ? 'entrenar' : s.cfg.mode === 'posicion' ? 'editor' : over ? 'jugar' : 'hoy')} right={<button class="ib" aria-label="Opciones de la partida" onClick={() => openSheet('Partida', () => <Menu s={s} flip={flipped} setFlip={setFlipped} />)}><Icon n="dots" /></button>} />
