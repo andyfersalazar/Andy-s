@@ -15,6 +15,7 @@ Aplicación web móvil para jugar y aprender ajedrez. JavaScript modular sin dep
 | `js/path.js` | Camino por etapas y plan del día según los fallos |
 | `js/mail.js` | Partidas por mensaje: las jugadas viajan en el enlace, sin servidor |
 | `js/scenes.js` | Celebraciones a pantalla completa |
+| `js/rival.js` | Cómo decide cada rival: lo que ve a simple vista, sus costumbres y lo que se le escapa. Se mide con `tools/ajedrez/naturalidad.mjs` y `torneo.mjs` |
 | `js/play.js`, `review.js`, `train.js`, `learn.js`, `home.js`, `progreso.js` | Pantallas. Hoy (qué hago ahora), Jugar, Entrenar (camino y explorar) y Progreso (partidas, qué corregir, ajustes) |
 | `js/data-*.js`, `data/` | Curso, aperturas, finales, partidas, ejercicios y piezas |
 | `sw.js` | Uso sin conexión |

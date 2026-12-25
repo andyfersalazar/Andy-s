@@ -1,5 +1,6 @@
 // Dos motores en Web Workers con cola propia. Stockfish 10 arranca al instante y mueve a los rivales;
 // Stockfish 18 (ligero) se carga aparte y se encarga del análisis serio. Puntuaciones desde las blancas.
+import { decide, level } from './rival.js'
 const get = u => fetch(new URL('../engine/' + u, import.meta.url)).then(r => { if (!r.ok) throw Error(u); return r.blob() })
 class Motor {
   constructor(name, files, hash) { this.name = name; this.files = files; this.hash = hash; this.w = this.cur = null; this.queue = []; this.failed = false }
@@ -50,31 +51,11 @@ export const isDown = () => fast.failed
 
 export const winp = v => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1200, Math.min(1200, v)))) - 1)
 export const fmt = l => !l ? '' : l.mate != null ? (l.mate < 0 ? '−' : '') + 'M' + Math.abs(l.mate) : (l.val > 0 ? '+' : l.val < 0 ? '−' : '') + (Math.abs(l.val) / 100).toFixed(1)
-// Parámetros de fuerza: menos profundidad, más ruido y despistes cuanto más bajo es el nivel
-export function strength(elo) { const e = Math.max(250, elo); return { depth: Math.max(1, Math.min(14, Math.round((e - 100) / 200))), multipv: e < 1300 ? 8 : e < 2100 ? 5 : 3, temp: 18 + 225 * Math.exp(-(e - 300) / 620), slip: e > 2000 ? 0 : .34 * Math.exp(-(e - 300) / 480) } }
-// Estilos: cuánto le gusta a cada rival un tipo de jugada, en centipeones. Solo decide entre jugadas razonables.
-const near = (a, b) => 7 - Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(a[1] - b[1]))
-export const STYLES = {
-  jaques: m => (/[+#]/.test(m.san) ? 90 : 0) + (m.captured ? 15 : 0),
-  caballos: m => m.piece === 'n' ? 45 : 0,
-  desarrollo: (m, c, k, n) => n < 24 && 'nb'.includes(m.piece) && m.from[1] === (m.color === 'w' ? '1' : '8') ? 45 : /[kq]/.test(m.flags) ? 60 : 0,
-  ataque: (m, c, k, n) => (/[+#]/.test(m.san) ? 40 : 0) + ('pnbq'.includes(m.piece) && k ? Math.max(0, near(m.to, k) - near(m.from, k)) * 9 : 0) + (m.piece === 'p' && 'fgh'.includes(m.to[0]) && n > 10 ? 25 : 0) + (m.captured && 'pn'.includes(m.captured) && 'br'.includes(m.piece) ? 12 : 0),
-  solido: (m, c, k, n) => (/[kq]/.test(m.flags) ? 70 : 0) + (m.captured ? -25 : 0) + (m.piece === 'p' && Math.abs(m.to[1] - m.from[1]) === 1 ? 14 : 0) + (m.piece === 'p' && 'fgh'.includes(m.to[0]) && n > 10 ? -30 : 0),
-  cambios: m => m.captured && m.captured !== 'p' ? 40 : 0,
-  posicional: (m, c, k) => (m.piece === 'r' ? 18 : 0) + (m.piece !== 'p' && 'cdef'.includes(m.to[0]) && '3456'.includes(m.to[1]) ? 16 : 0),
-}
-export function choose(lines, moves, s, black, rnd = Math.random, taste) {
-  if (rnd() < s.slip) return moves[Math.floor(rnd() * moves.length)]
-  const g = black ? -1 : 1, top = lines[0].val * g, W = lines.map(l => Math.exp(Math.max(-900, l.val * g - top + (taste && l.val * g - top > -s.temp - 45 ? taste(l.pv[0]) : 0)) / s.temp)); let x = rnd() * W.reduce((a, b) => a + b), i = 0; while ((x -= W[i]) > 0 && i < W.length - 1) i++
-  return lines[i].pv[0]
-}
-export function tasteOf(chess, style) {
-  const f = STYLES[style]; if (!f) return null; const M = new Map(chess.moves({ verbose: true }).map(m => [m.from + m.to + (m.promotion || ''), m])), k = chess.findPiece({ type: 'k', color: chess.turn() === 'w' ? 'b' : 'w' })[0], n = chess.moveNumber() * 2
-  return u => { const m = M.get(u); return m ? f(m, chess, k, n) : 0 }
-}
-export async function botMove(chess, elo, style) {
-  const fen = chess.fen(), full = elo >= 2800, s = strength(elo); if (style) s.multipv = Math.max(s.multipv, 5); if (full) await Promise.race([bootDeep(), new Promise(r => setTimeout(r, 2500))])
-  const r = await search({ fen, tag: 'bot', first: true, strong: full, ...(full ? { time: 1000 } : { depth: s.depth, multipv: s.multipv }) }), all = chess.moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || ''))
-  if (!r) return isDown() ? all[Math.floor(Math.random() * all.length)] : null
-  return full ? r.best : choose(r.lines, all, s, chess.turn() === 'b', Math.random, tasteOf(chess, style))
+// Jugada de un rival: el motor valora todas las opciones y rival.js decide como lo haría una persona de ese nivel
+const yieldTo = () => self.scheduler?.yield ? scheduler.yield() : new Promise(r => setTimeout(r))
+export async function botMove(chess, elo, { style, blind, last, back } = {}) {
+  const fen = chess.fen(), n = chess.moves().length, full = elo >= 2800, g = chess.turn() === 'w' ? 1 : -1, p = level(elo); if (full) await Promise.race([bootDeep(), new Promise(r => setTimeout(r, 2500))])
+  const r = await search({ fen, tag: 'bot', first: true, strong: full, ...(full ? { time: 1000 } : { depth: p.depth, time: 1500, multipv: Math.min(p.wide, n) }) })
+  if (!r) { if (!isDown()) return null; const all = chess.moves({ verbose: true }); all.sort((a, b) => 'pnbrqk'.indexOf(b.captured) - 'pnbrqk'.indexOf(a.captured)); const m = all[0]; return { u: m.from + m.to + (m.promotion || ''), val: 0 } }
+  return { u: full ? r.best : await decide(fen, r.lines, elo, { style, blind, last, back, breathe: yieldTo }), val: r.lines[0].val * g }
 }
