@@ -13,7 +13,7 @@
     "test:e2e": "node --import tsx --test tests/e2e/*.test.ts",
     "medir": "node scripts/measure.mjs",
     "torneo": "node --import tsx scripts/ladder.ts",
-    "ejercicios:generar": "node --import tsx scripts/gen-puzzles.ts",
+    "ejercicios:importar": "node --import tsx scripts/import-lichess.ts",
     "ejercicios:verificar": "node --import tsx scripts/verify-puzzles.ts",
     "capturas": "node scripts/screens.mjs"
   },

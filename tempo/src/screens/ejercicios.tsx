@@ -4,13 +4,13 @@ import { BoardBox, Icon, Top, notify } from '../ui/kit';
 import type { Arrow, Board, Mark } from '../ui/board';
 import { Position, from, moveToUci, parseSq, promo, to, uciToMove, type Color, type Move, type Square } from '../core/chess';
 import { THEME_HINTS, THEME_NAMES, type Theme } from '../coach/motifs';
-import { whyBad, whyGood } from '../coach/advise';
+import { whyBad, whyLine } from '../coach/advise';
 import { cap, moveWords } from '../coach/words';
 import { bestLines } from '../engine/client';
 import { play } from '../audio/wood';
 import { loadBank, pick, dueNow, record, type Puzzle } from '../train/puzzles';
 import { dayKey, dayNumber } from '../store/days';
-import { logDay, passStep, planDone, state, update } from '../store/state';
+import { PUZZLE_TO_ELO, logDay, passStep, planDone, state, update } from '../store/state';
 import { grant } from '../game/badges';
 import { nextStep, themeShort } from '../train/path';
 import { go } from '../ui/router';
@@ -48,7 +48,7 @@ export default function Ejercicios({ arg }: { arg: string }): JSX.Element {
     if (mode === 'repaso') planDone('plan-repaso');
     if (mode === 'reto') update(s => { s.daily = { day: dayKey(), done: true, ok: s.daily.day === dayKey() && s.daily.done ? s.daily.ok : good > 0 }; });
     if (mode === 'rapido') update(s => { s.rush = Math.max(s.rush, good); });
-    if (mode === 'nivel') update(s => { const e = Math.round(Math.max(300, Math.min(2400, level.current)) / 10) * 10; s.pElo = e; if (s.eloGames < 5) { s.elo = Math.max(300, Math.round((e * 0.92) / 10) * 10); s.peak = s.elo; } });
+    if (mode === 'nivel') update(s => { const e = Math.round(Math.max(300, Math.min(2400, level.current)) / 10) * 10; s.pElo = e; if (s.eloGames < 5) { s.elo = Math.max(300, Math.round((e * PUZZLE_TO_ELO) / 10) * 10); s.peak = s.elo; } });
     const b = grant();
     if (b.length) notify('Logro: ' + b.map(x => x.name).join(', '), 'award');
     setEnd(true);
@@ -74,12 +74,12 @@ export default function Ejercicios({ arg }: { arg: string }): JSX.Element {
   return (
     <div class="game">
       <Top title={title} onBack={() => go(mode === 'reto' ? 'hoy' : 'entrenar')} right={mode === 'rapido' ? <span class="timer" style={{ paddingRight: '8px' }} role="timer">{Math.floor(left / 60)}:{String(Math.floor(left % 60)).padStart(2, '0')}</span> : mode === 'reto' ? null : <span class="line" style={{ gap: '5px', paddingRight: '8px' }} aria-label={`${i + 1} de ${SIZE[mode]}`}>{Array.from({ length: Math.min(SIZE[mode], 10) }, (_, k) => <i key={k} style={{ width: '8px', height: '8px', borderRadius: '50%', background: k < res.length ? (res[k] ? 'var(--ar-ok)' : 'var(--ar-bad)') : k === i ? 'var(--ink)' : 'var(--soft2)' }} />)}</span>} />
-      {cur ? <Solve key={cur.id + i} p={cur} mode={mode} onDone={ok => void done(ok)} next={() => (mode === 'reto' ? go('hoy') : void advance())} score={mode === 'rapido' ? res.filter(Boolean).length : undefined} lives={3 - res.filter(x => !x).length} /> : <div class="boardbox skel" />}
+      {cur ? <Solve key={cur.id + i} p={cur} mode={mode} theme={theme} onDone={ok => void done(ok)} next={() => (mode === 'reto' ? go('hoy') : void advance())} score={mode === 'rapido' ? res.filter(Boolean).length : undefined} lives={3 - res.filter(x => !x).length} /> : <div class="boardbox skel" />}
     </div>
   );
 }
 
-function Solve({ p, mode, onDone, next, score, lives }: { p: Puzzle; mode: Mode; onDone: (ok: boolean) => void; next: () => void; score?: number; lives: number }): JSX.Element {
+function Solve({ p, mode, theme, onDone, next, score, lives }: { p: Puzzle; mode: Mode; theme?: Theme; onDone: (ok: boolean) => void; next: () => void; score?: number; lives: number }): JSX.Element {
   const line = useRef<Move[]>([]), [k, setK] = useState(0), [pos, setPos] = useState(() => new Position(p.fen)), [last, setLast] = useState<Move>(0);
   const [st, setSt] = useState<'entra' | 'juega' | 'mal' | 'bien' | 'ver'>('entra'), [msg, setMsg] = useState(''), [failed, setFailed] = useState(false), [hint, setHint] = useState(0);
   const [promoAt, setPromo] = useState<{ a: Square; b: Square } | null>(null), board = useRef<Board | null>(null), live = useRef(true), firstPos = useRef<Position | null>(null);
@@ -94,7 +94,7 @@ function Solve({ p, mode, onDone, next, score, lives }: { p: Puzzle; mode: Mode;
   const stepTo = (q: Position, m: Move) => { const c = !!q.board[to(m)], n = q.clone(); n.make(m); play(n.outcome()?.kind === 'mate' ? 'mate' : n.inCheck() ? 'jaque' : c ? 'capturar' : 'mover'); setPos(n); setLast(m); return n; };
   const win = () => {
     const f = firstPos.current!, m = L[1], mate = p.themes.some(t => t.startsWith('mate') || t === 'pasillo');
-    setMsg(`${cap(moveWords(f, m))}. ${whyGood(f, { move: m, score: mate ? 30000 - (L.length - 1) : 400, pv: L.slice(1) }, null)}`);
+    setMsg(`${cap(moveWords(f, m))}. ${whyLine(f, L.slice(1), mate)}`);
     setSt('bien'); onDone(!failed);
     setTimeout(() => play('bien'), 180);
   };
@@ -128,12 +128,12 @@ function Solve({ p, mode, onDone, next, score, lives }: { p: Puzzle; mode: Mode;
     setPos(q); setLast(L[k - 1]);
     for (let j = k; j < L.length; j++) { await new Promise(r => setTimeout(r, 620)); if (!live.current) return; q = stepTo(q, L[j]); }
     const f = firstPos.current!;
-    setMsg(`${cap(moveWords(f, L[1]))}. ${whyGood(f, { move: L[1], score: p.themes.some(t => t.startsWith('mate')) ? 30000 - (L.length - 1) : 400, pv: L.slice(1) }, null)}`);
+    setMsg(`${cap(moveWords(f, L[1]))}. ${whyLine(f, L.slice(1), p.themes.some(t => t.startsWith('mate')))}`);
   };
   const marks: Mark[] = [], arrows: Arrow[] = [];
   if (st === 'juega' && hint > 1) marks.push({ sq: from(L[k]), kind: 'foco' });
   if (st === 'juega' && hint > 2) arrows.push({ from: from(L[k]), to: to(L[k]), kind: 'buena' });
-  const themes = p.themes.slice(0, 2).map(t => THEME_NAMES[t]).join(' · ');
+  const themes = (theme ? [theme, ...p.themes.filter(t => t !== theme)] : p.themes).slice(0, 2).map(t => THEME_NAMES[t]).join(' · ');
   return (
     <>
       <div style={{ position: 'relative' }}>

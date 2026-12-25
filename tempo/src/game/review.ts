@@ -105,6 +105,8 @@ export function tell(g: Pick<GameRecord, 'start' | 'moves' | 'color' | 'rivalNam
   if (!mine && gift < 0 && n > 20) out.push('Ninguno cometió errores graves: la diferencia se hizo poco a poco.');
   const last = at[n - 1]?.full ?? 1;
   out.push(g.result === 1 ? `Ganaste ${g.why} en la jugada ${last}.` : g.result === 0.5 ? `Acabó en tablas ${g.why}, en la jugada ${last}.` : `Perdiste ${g.why} en la jugada ${last}.`);
+  const end = evals[n] ?? 0;
+  if (g.result === 0 && g.why === 'por rendición' && end > -120) out.push(end > 120 ? 'Ojo: al rendirte ibas ganando. Antes de abandonar, cuenta las piezas de los dos.' : 'Al rendirte la partida seguía igualada: aún quedaba mucho por jugar.');
   if (theme && times > 1) out.push(`Lo que más se repitió: ${themeShort(theme)}, ${times} veces.`);
   return out.map(cap);
 }

@@ -15,7 +15,9 @@ export function setup(): void {
   before(async () => { server = await serve('dist'); browser = await playwright().chromium.launch(); });
   after(async () => { await browser?.close(); server?.close(); });
 }
-export interface Opts { w?: number; h?: number; state?: Record<string, unknown>; fast?: boolean; hash?: string; dark?: boolean; dpr?: number; reduced?: boolean }
+export interface Opts { w?: number; h?: number; state?: Record<string, unknown>; fast?: boolean; hash?: string; dark?: boolean; dpr?: number; reduced?: boolean;
+  /** Fija el azar de la página: el rival juega siempre la misma partida. */
+  seed?: number }
 export const seen: string[] = [];
 /** Abre la aplicación; cualquier error de consola hace fallar la prueba al cerrar. */
 export async function open(o: Opts = {}): Promise<{ page: Page; done: () => Promise<void>; ctx: any; errors: string[] }> {
@@ -24,6 +26,7 @@ export async function open(o: Opts = {}): Promise<{ page: Page; done: () => Prom
   page.on('console', (m: any) => { if (['error', 'warning'].includes(m.type())) errors.push(m.text()); });
   page.on('response', (r: any) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
   page.on('pageerror', (e: Error) => errors.push(e.message));
+  if (o.seed) await page.addInitScript((n: number) => { let a = n; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, o.seed);
   await page.addInitScript('globalThis.__name = f => f'); // auxiliar que añade tsx
   await page.addInitScript(({ st, fast }: any) => {
     if (fast) (globalThis as any).__tempoFast = true;

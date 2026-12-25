@@ -5,49 +5,49 @@
       "superior": "Carmen",
       "inferior": "Nico",
       "partidas": 36,
-      "victorias": 20,
-      "tablas": 16,
+      "victorias": 19,
+      "tablas": 17,
       "derrotas": 0,
-      "puntos": "28/36",
-      "pct": 77.8,
-      "difElo": 218,
-      "jugadas": 74
+      "puntos": "27.5/36",
+      "pct": 76.4,
+      "difElo": 204,
+      "jugadas": 76
     },
     {
       "superior": "Tomás",
       "inferior": "Carmen",
       "partidas": 36,
-      "victorias": 22,
-      "tablas": 13,
-      "derrotas": 1,
-      "puntos": "28.5/36",
-      "pct": 79.2,
-      "difElo": 232,
-      "jugadas": 67
+      "victorias": 25,
+      "tablas": 8,
+      "derrotas": 3,
+      "puntos": "29/36",
+      "pct": 80.6,
+      "difElo": 247,
+      "jugadas": 52
     },
     {
       "superior": "Lucía",
       "inferior": "Tomás",
-      "partidas": 36,
-      "victorias": 22,
-      "tablas": 2,
-      "derrotas": 12,
-      "puntos": "23/36",
-      "pct": 63.9,
-      "difElo": 99,
-      "jugadas": 33
+      "partidas": 120,
+      "victorias": 70,
+      "tablas": 8,
+      "derrotas": 42,
+      "puntos": "74/120",
+      "pct": 61.7,
+      "difElo": 83,
+      "jugadas": 40
     },
     {
       "superior": "Bruno",
       "inferior": "Lucía",
       "partidas": 36,
-      "victorias": 28,
+      "victorias": 30,
       "tablas": 2,
-      "derrotas": 6,
-      "puntos": "29/36",
-      "pct": 80.6,
-      "difElo": 247,
-      "jugadas": 37
+      "derrotas": 4,
+      "puntos": "31/36",
+      "pct": 86.1,
+      "difElo": 317,
+      "jugadas": 40
     },
     {
       "superior": "Inés",
@@ -65,13 +65,13 @@
       "superior": "Mateo",
       "inferior": "Inés",
       "partidas": 36,
-      "victorias": 33,
+      "victorias": 32,
       "tablas": 0,
-      "derrotas": 3,
-      "puntos": "33/36",
-      "pct": 91.7,
-      "difElo": 417,
-      "jugadas": 44
+      "derrotas": 4,
+      "puntos": "32/36",
+      "pct": 88.9,
+      "difElo": 361,
+      "jugadas": 45
     },
     {
       "superior": "Valeria",
@@ -95,81 +95,81 @@
       "puntos": "36/36",
       "pct": 100,
       "difElo": 727,
-      "jugadas": 33
+      "jugadas": 34
     },
     {
       "superior": "Sombra",
       "inferior": "Aurelio",
       "partidas": 36,
-      "victorias": 20,
-      "tablas": 16,
+      "victorias": 17,
+      "tablas": 19,
       "derrotas": 0,
-      "puntos": "28/36",
-      "pct": 77.8,
-      "difElo": 218,
-      "jugadas": 72
+      "puntos": "26.5/36",
+      "pct": 73.6,
+      "difElo": 178,
+      "jugadas": 75
     }
   ],
   "regalos": [
     {
       "rival": "Nico",
-      "jugadas": 2641,
-      "regalos": 7,
-      "porcentaje": 0.27
+      "jugadas": 2744,
+      "regalos": 6,
+      "porcentaje": 0.22
     },
     {
       "rival": "Carmen",
-      "jugadas": 5069,
+      "jugadas": 4613,
       "regalos": 10,
-      "porcentaje": 0.2
+      "porcentaje": 0.22
     },
     {
       "rival": "Tomás",
-      "jugadas": 3595,
-      "regalos": 48,
-      "porcentaje": 1.34
+      "jugadas": 3410,
+      "regalos": 13,
+      "porcentaje": 0.38
     },
     {
       "rival": "Lucía",
-      "jugadas": 2493,
-      "regalos": 34,
-      "porcentaje": 1.36
+      "jugadas": 2976,
+      "regalos": 17,
+      "porcentaje": 0.57
     },
     {
       "rival": "Bruno",
-      "jugadas": 2975,
+      "jugadas": 3088,
       "regalos": 0,
       "porcentaje": 0
     },
     {
       "rival": "Inés",
-      "jugadas": 3231,
+      "jugadas": 3250,
       "regalos": 3,
       "porcentaje": 0.09
     },
     {
       "rival": "Mateo",
-      "jugadas": 3544,
+      "jugadas": 3562,
       "regalos": 0,
       "porcentaje": 0
     },
     {
       "rival": "Valeria",
-      "jugadas": 3149,
+      "jugadas": 3182,
       "regalos": 2,
       "porcentaje": 0.06
     },
     {
       "rival": "Aurelio",
-      "jugadas": 3800,
+      "jugadas": 3929,
       "regalos": 7,
       "porcentaje": 0.18
     },
     {
       "rival": "Sombra",
-      "jugadas": 2603,
-      "regalos": 5,
-      "porcentaje": 0.19
+      "jugadas": 2696,
+      "regalos": 6,
+      "porcentaje": 0.22
     }
   ]
 }

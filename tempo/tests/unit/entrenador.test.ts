@@ -66,3 +66,9 @@ test('revisión: elige como mucho cinco momentos y cuenta la historia', () => {
   assert.match(t[0], /blancas una Apertura Italiana/); assert.ok(t.some(x => /Perdiste por jaque mate en la jugada 7/.test(x))); assert.ok(t.some(x => /3 veces/.test(x)));
   assert.equal(accuracyOf([]), 0); assert.ok(accuracyOf(js) < 80);
 });
+test('revisión: avisa a quien se rinde con ventaja', () => {
+  const g = { start: START, moves: [] as number[], color: 0 as const, rivalName: 'Nico', result: 0 as const, why: 'por rendición' };
+  const p = new Position(START); for (const u of ['e2e4', 'e7e5']) { const m = uciToMove(p, u); g.moves.push(m); p.make(m); }
+  assert.match(tell(g as any, [], [20, 30, 900], null, 0).join(' '), /al rendirte ibas ganando/); assert.match(tell(g as any, [], [20, 30, 10], null, 0).join(' '), /seguía igualada/);
+  assert.doesNotMatch(tell(g as any, [], [20, 30, -900], null, 0).join(' '), /rendirte/);
+});

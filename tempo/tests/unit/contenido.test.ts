@@ -10,6 +10,7 @@ import { OPENINGS } from '../../src/data/openings';
 import { ENDGAMES } from '../../src/data/endgames';
 import { MASTERS } from '../../src/data/masters';
 import { RIVALS } from '../../src/rivals/rivals';
+import { whyLine } from '../../src/coach/advise';
 import bank from '../../src/data/puzzles.json';
 
 const play = (s: string) => { const p = new Position(), ms = s.split(' ').map(x => { const m = parseSan(p, x); assert.ok(m, x); p.make(m); return m; }); return ms; };
@@ -47,3 +48,10 @@ test('banco: formato correcto y jugadas legales en todos los ejercicios', () => 
   for (const [fen, line, elo] of bank as unknown as [string, string, number, string][]) { const p = new Position(fen), ms = line.split(' '); assert.equal(ms.length % 2, 0); for (const u of ms) { const m = uciToMove(p, u); assert.ok(m, fen + ' ' + u); p.make(m); } assert.ok(elo >= 300 && elo <= 2600); assert.ok(!seen.has(fen)); seen.add(fen); }
 });
 void parseSq;
+test('ejercicios: los de mate no se cuelan en otros temas y todos se explican', () => {
+  for (const [fen, line, , th] of bank as unknown as [string, string, number, string][]) {
+    const t = th.split(','), mate = t.some(x => x.startsWith('mate')); if (mate) assert.ok(t.every(x => /^(mate\d|pasillo|sacrificio|ataque)$/.test(x)), th);
+    const p = new Position(fen), us = line.split(' '); p.make(uciToMove(p, us[0])); const q = p.clone(), ms = us.slice(1).map(u => { const m = uciToMove(q, u); q.make(m); return m; });
+    const w = whyLine(p, ms, mate); assert.ok(w.length > 10 && !/undefined|null|NaN|\s\s|\bde el\b/.test(w), `${fen}: ${w}`);
+  }
+});

@@ -3,6 +3,8 @@ import { signal } from '@preact/signals';
 import type { Theme } from '../coach/motifs';
 import { addDays, dayDiff, dayKey } from './days';
 
+/** Relación aproximada entre la dificultad de un ejercicio en Lichess y el Elo de quien lo resuelve jugando (algo más bajo). */
+export const PUZZLE_TO_ELO = 0.85;
 export interface DayLog { games: number; wins: number; puzzles: number; solved: number; lessons: number; ms: number; elo?: number }
 export interface Settings {
   theme: 'claro' | 'oscuro' | 'auto'; accent: string; board: string; pieces: 'tempo' | 'linea' | 'bloque' | 'clasico';

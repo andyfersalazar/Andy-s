@@ -4,7 +4,7 @@ import { BoardBox, Icon, Item } from '../ui/kit';
 import { go } from '../ui/router';
 import { Position, uciToMove } from '../core/chess';
 import { dayKey, dayNumber } from '../store/days';
-import { liveStreak, state, update } from '../store/state';
+import { PUZZLE_TO_ELO, liveStreak, state, update } from '../store/state';
 import { nextStep } from '../train/path';
 import { rivalName } from '../rivals/names';
 import type { Puzzle } from '../train/puzzles';
@@ -12,7 +12,7 @@ import type { Puzzle } from '../train/puzzles';
 export const START_ELO: Record<string, number> = { cero: 350, basico: 600, casual: 950, club: 1450 };
 
 function Welcome(): JSX.Element {
-  const pick = (k: string) => { update(s => { s.intro = true; s.elo = START_ELO[k]; s.peak = START_ELO[k]; s.pElo = START_ELO[k] + 100; }); go(k === 'cero' ? 'leccion-peon' : 'hoy'); };
+  const pick = (k: string) => { update(s => { s.intro = true; s.elo = START_ELO[k]; s.peak = START_ELO[k]; s.pElo = Math.round(START_ELO[k] / PUZZLE_TO_ELO / 10) * 10; }); go(k === 'cero' ? 'leccion-peon' : 'hoy'); };
   return (
     <div class="stack" style={{ minHeight: 'calc(100dvh - 150px)', justifyContent: 'center' }}>
       <h1 style={{ fontSize: '34px', lineHeight: 1.08, letterSpacing: '-.03em', fontWeight: 660 }}>¿Cuánto ajedrez sabes?</h1>

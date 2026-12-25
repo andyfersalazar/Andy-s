@@ -124,6 +124,17 @@ function canCastleSoon(p: Position, c: Color): boolean {
   return !!(p.castling & ks) && !p.board[r + 5] && !p.board[r + 6];
 }
 
+const WON = ['', 'un peón', 'dos peones', 'una pieza', 'una pieza y un peón', 'una torre', 'dos piezas', 'mucho material'];
+/** Por qué funciona la solución de un ejercicio: la idea de la primera jugada y qué se gana al final de la línea. */
+export function whyLine(p: Position, line: Move[], mate: boolean): string {
+  const text = whyGood(p, { move: line[0], score: mate ? 30000 - line.length : 400, pv: line }, null);
+  if (mate || /Gana (?!espacio)|Recupera/.test(text)) return text;
+  const count = (q: Position): number => { let t = 0; for (const x of q.board) if (x && (x & 7) !== K) t += (x >> 3) === p.turn ? V[x & 7] : -V[x & 7]; return t; };
+  const q = p.clone(); for (const m of line) q.make(m);
+  const won = Math.round(count(q) - count(p));
+  return won < 1 ? text : `${text} Al final de la línea ganas ${won >= 8 ? 'el valor de una dama' : WON[won]}.`;
+}
+
 /** Por qué es buena una jugada. */
 export function whyGood(p: Position, l: Scored, threat: Threat | null): string {
   const us = p.turn, them = (us ^ 1) as Color, m = l.move, pc = p.board[from(m)], t = to(m), victim = p.board[t];
@@ -133,12 +144,18 @@ export function whyGood(p: Position, l: Scored, threat: Threat | null): string {
   const gain = isCapture(m) ? see(p, m) / 100 : 0;
   if (mo) {
     const v = mo.targets.filter(x => p.board[x] && p.board[x] >> 3 === them).map(x => el(p.board[x]) + ' de ' + sqName(x));
+    // Con jaque, el rey siempre se salva: lo que se pierde es lo demás.
+    const rest = mo.targets.filter(x => p.board[x] && p.board[x] >> 3 === them && (p.board[x] & 7) !== K), chk = rest.length && rest.length < v.length;
+    const both = chk ? `da jaque y ataca a la vez ${list(rest.map(x => el(p.board[x]) + ' de ' + sqName(x)))}. Cuando salve al rey, ${rest.length > 1 ? 'caerá una de las dos' : `podrás tomar${isFem(p.board[rest[0]]) ? 'la' : 'lo'}`}.` : '';
     switch (mo.theme) {
-      case 'horquilla': out.push(`Es una horquilla: ataca a la vez ${list(v)}.`); break;
-      case 'doble': out.push(`Ataca a la vez ${list(v)}; solo podrá salvar una.`); break;
+      case 'horquilla': out.push(both ? `Es una horquilla: ${both}` : `Es una horquilla: ataca a la vez ${list(v)}.`); break;
+      case 'doble': out.push(both ? cap(both) : `Ataca a la vez ${list(v)}; solo podrá salvar una.`); break;
       case 'descubierta': out.push(`Al apartarse abre el ataque sobre ${list(v)}.`); break;
       case 'clavada': out.push(`Clava ${el(p.board[mo.targets[0]])}: ${(p.board[mo.targets[1]] & 7) === K ? 'no puede moverse porque detrás está su rey' : `si se mueve, cae ${el(p.board[mo.targets[1]])}`}.`); break;
-      case 'enfilada': out.push(`Ataca ${el(p.board[mo.targets[0]])}; cuando se aparte, cae lo que hay detrás.`); break;
+      case 'enfilada': {
+        const a = p.board[mo.targets[0]], b = p.board[mo.targets[1]], what = b ? `${el(b)} de ${sqName(mo.targets[1])}` : 'lo que hay detrás';
+        out.push((a & 7) === K ? `Da jaque: cuando el rey se aparte, cae ${what}.` : `Ataca ${el(a)}; cuando se aparte, cae ${what}.`); break;
+      }
       case 'defensor': out.push(`Elimina al defensor y deja sin protección ${list(v)}.`); break;
       case 'atrapada': out.push(`Deja sin salida ${list(v)}.`); break;
       case 'promocion': out.push('Corona y consigue una pieza nueva.'); break;
@@ -151,7 +168,7 @@ export function whyGood(p: Position, l: Scored, threat: Threat | null): string {
     out.push(`Gana ${el(victim)} de ${sqName(t)}${w}.`);
   }
   else if (victim && p.lastCaptured() && to(p.lastMove()) === t) out.push('Recupera el material.');
-  else if (victim && gain > -0.5) out.push((V[victim & 7] === 1 ? 'Toma un peón y mejora tu posición.' : `Cambia ${el(pc)} por ${el(victim)}` + (l.score > 200 ? ': con ventaja, los cambios te convienen.' : ' en buenas condiciones.')));
+  else if (victim && gain > -0.5) out.push((V[victim & 7] === 1 ? 'Toma un peón y mejora tu posición.' : ((victim & 7) === (pc & 7) ? `Cambia ${['', 'los peones', 'los caballos', 'los alfiles', 'las torres', 'las damas'][pc & 7]}` : `Cambia ${el(pc)} por ${el(victim)}`) + (l.score > 200 ? ': con ventaja, los cambios te convienen.' : ' en buenas condiciones.')));
   if (threat && !p.inCheck()) {
     const hit = threat.squares[0];
     if (to(m) === from(threat.move)) out.push('Y elimina la pieza que te amenazaba.');

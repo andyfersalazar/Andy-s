@@ -6,7 +6,7 @@ import bank from '../../src/data/puzzles.json';
 setup();
 
 test('partida puntuada, revisión, reintento, práctica y vuelta a jugar', async () => {
-  const { page, done } = await open({ state: { elo: 600, pElo: 700 } });
+  const { page, done } = await open({ state: { elo: 600, pElo: 700 }, seed: +(process.env.AZAR ?? 7) });
   const shot = process.env.CAPTURAS ? (n: string) => page.screenshot({ path: `${process.env.CAPTURAS}/${n}.png` }) : async () => {};
   await page.click('nav >> text=Jugar');
   await page.click('text=Puntuada');

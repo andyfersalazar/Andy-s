@@ -18,6 +18,7 @@ npm run test:e2e       # recorridos completos en Chromium (requiere npm run buil
 npm run medir          # criterios de rendimiento → resultados/mediciones.json
 npm run capturas       # láminas en claro y oscuro → resultados/capturas/
 npm run ejercicios:verificar   # comprueba con Stockfish el 100 % de los ejercicios
+npm run ejercicios:importar -- lichess_db_puzzle.csv   # rehace el banco desde la base abierta de Lichess
 npm run torneo         # torneo entre rivales → resultados/torneo.json
 ```
 
@@ -57,6 +58,10 @@ Se comparó con usar Maia directamente. Maia imita mejor a una persona media de 
 
 Los guiones de ese ajuste están en `scripts/research/` y necesitan dos paquetes que no se instalan por defecto: `npm i --no-save maia3-js onnxruntime-node`.
 
+### De dónde salen los ejercicios
+
+De la [base abierta de Lichess](https://database.lichess.org/#puzzles) (CC0): posiciones de partidas reales con la dificultad medida por quienes las han resuelto. `scripts/import-lichess.ts` se queda con las mejor valoradas (90 % o más de aprobación y al menos 800 intentos), reparte por nivel y tema y descarta las que Stockfish no confirma con margen.
+
 ### Preparado para después
 
 - **Partidas en línea:** `Session` (`src/game/session.ts`) no sabe de dónde viene la jugada del rival; una partida remota sería otro modo que llama a `apply`. La partida por mensaje ya usa un formato compacto con suma de comprobación.
@@ -64,6 +69,31 @@ Los guiones de ese ajuste están en `scripts/research/` y necesitan dos paquetes
 - **Pagos:** el catálogo (`src/train/catalog.ts`) es el único punto por el que pasa el contenido.
 
 <!-- resultados -->
+## Resultados medidos
+
+Medido el 25/12/2026 en Chromium de escritorio imitando un móvil: 360×640, procesador 4 veces más lento, 1,6 Mb/s y 150 ms de latencia. No sustituye a probarlo en un teléfono real. Se da siempre el peor de cinco intentos. Con el método más duro de Lighthouse, que encarece cada petición, la primera visita da 0,70 s y 1,55 s.
+
+| Criterio | Límite | Resultado | |
+|---|---|---|---|
+| Primera señal visual | ≤ 0,5 s | 0,28 s desde que responde la red; 0,57 s si se suma abrir la conexión, solo en la primera visita | **en parte** |
+| Inicio utilizable | ≤ 1,5 s | 0,83 s; 1,13 s sumando abrir la conexión | cumple |
+| Siguientes aperturas | ≤ 0,5 s | 0,22 s (peor 0,25 s) | cumple |
+| Animaciones, procesador 4× más lento | 60 fps, ninguno > 34 ms | 59,9 fps, el peor 33,3 ms | cumple |
+| Consejo del entrenador | ≤ 1 s | 0,42 s (peor 0,69 s) en 40 consejos, con el navegador entero limitado al 25 % de un núcleo | cumple |
+| Rival más débil: piezas regaladas a la vista | < 1 % | 0,22 % (6 de 2744 jugadas) | cumple |
+| Orden de rivales | cada uno supera al anterior en ≥ 30 partidas | 9 de 9, con 36 o más partidas; el más justo, Inés a Bruno: 61,1 % | cumple |
+| Ejercicios verificados | 100 % | 3352 de 3352 | cumple |
+
+**Puntos débiles.** Con una amenaza de su tipo ya sobre el tablero, qué porcentaje de las veces no la para cada rival, y cuántas serían sin ese punto débil: Nico (ataques desde lejos), 38 % frente a 25 %; Tomás (saltos de caballo), 23 % frente a 3 %; Lucía (jaques), 23 % frente a 5 %. Son 150 posiciones por rival. Los demás puntos débiles son de estilo (no enrocarse, cambiar piezas, flojear en finales) y no se han medido.
+
+Los datos completos están en `resultados/`, y las capturas en `resultados/capturas/`.
+
+### Qué es aproximado
+
+- **El Elo de los rivales.** El orden está comprobado; la cifra es orientativa. Se ajustó con predicciones de Maia 3, no con partidas contra personas.
+- **El nivel táctico.** La dificultad de cada ejercicio es la medida en Lichess, donde las cifras van algo por encima del Elo de juego; la conversión entre ambas (× 0,85) es una estimación.
+- **El sonido.** Imita la madera por síntesis; no son grabaciones.
+<!-- /resultados -->
 
 ## Licencias
 

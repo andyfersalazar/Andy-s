@@ -97,9 +97,10 @@ const LIC: [string, string, string, string][] = [
   ['Tabler Icons', 'MIT', 'Iconos de la interfaz. © Paweł Kuna.', 'https://github.com/tabler/tabler-icons'],
   ['Instrument Sans', 'SIL OFL 1.1', 'Tipografía. © The Instrument Sans Project Authors.', 'https://github.com/Instrument/instrument-sans'],
   ['Preact y Signals', 'MIT', 'Biblioteca de interfaz. © Jason Miller y colaboradores.', 'https://github.com/preactjs/preact'],
+  ['Ejercicios de Lichess', 'CC0', 'Selección de la base abierta de ejercicios, sacados de partidas reales. Cada uno se ha vuelto a comprobar con Stockfish.', 'https://database.lichess.org/#puzzles'],
   ['Maia 3', 'MIT', 'Modelo de juego humano (CSSLab, Universidad de Toronto). Se usó para ajustar y medir a los rivales; no va incluido.', 'https://github.com/CSSLab'],
 ];
 function Licencias(): JSX.Element {
-  return <div class="stack g16" style={{ paddingBottom: '8px' }}>{LIC.map(([n, l, d, u]) => <div key={n}><p><b>{n}</b> <span class="tag">{l}</span></p><p class="mute small mt8">{d}{u && <> <a href={u} target="_blank" rel="noreferrer">Código fuente</a></>}</p></div>)}<a class="small" href="./licencias.txt" target="_blank" rel="noreferrer">Textos completos de las licencias</a></div>;
+  return <div class="stack g16" style={{ paddingBottom: '8px' }}>{LIC.map(([n, l, d, u]) => <div key={n}><p><b>{n}</b> <span class="tag">{l}</span></p><p class="mute small mt8">{d}{u && <> <a href={u} target="_blank" rel="noreferrer">{l === 'CC0' ? 'Base original' : 'Código fuente'}</a></>}</p></div>)}<a class="small" href="./licencias.txt" target="_blank" rel="noreferrer">Textos completos de las licencias</a></div>;
 }
 export { Icon };

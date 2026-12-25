@@ -17,6 +17,9 @@ Tabler Icons, © Paweł Kuna. Licencia MIT (texto más abajo).
 Preact y @preact/signals, © Jason Miller y Preact Team. Licencia MIT (texto más abajo).
 Instrument Sans, © The Instrument Sans Project Authors. SIL Open Font License 1.1 (texto más abajo).
 
+Ejercicios, selección de la base abierta de Lichess (https://database.lichess.org/#puzzles).
+  Dedicados al dominio público: Creative Commons CC0 1.0.
+
 Maia 3 (CSSLab, Universidad de Toronto), vía maia3-js. Licencia MIT.
   Solo se usó durante el desarrollo para ajustar y medir a los rivales. No se distribuye con la aplicación.
 

@@ -30,7 +30,7 @@ Los datos completos están en \`resultados/\`, y las capturas en \`resultados/ca
 ### Qué es aproximado
 
 - **El Elo de los rivales.** El orden está comprobado; la cifra es orientativa. Se ajustó con predicciones de Maia 3, no con partidas contra personas.
-- **La dificultad de los ejercicios.** Es una estimación por longitud, tipo de jugada y material. Los ejercicios son propios, sacados de partidas simuladas con Maia; la mayoría son de nivel principiante e intermedio.
+- **El nivel táctico.** La dificultad de cada ejercicio es la medida en Lichess, donde las cifras van algo por encima del Elo de juego; la conversión entre ambas (× 0,85) es una estimación.
 - **El sonido.** Imita la madera por síntesis; no son grabaciones.
 <!-- /resultados -->`;
 let r = readFileSync('README.md', 'utf8');

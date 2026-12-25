@@ -1,21 +1,21 @@
 {
   "fecha": "2026-12-25",
   "nuevo": {
-    "primeraSenal": 268,
+    "primeraSenal": 264,
     "primeraSenalPeor": 272,
-    "utilizable": 677,
+    "utilizable": 680,
     "utilizablePeor": 687
   },
   "conProgreso": {
     "primeraSenal": 260,
-    "primeraSenalPeor": 276,
-    "utilizable": 811,
+    "primeraSenalPeor": 280,
+    "utilizable": 817,
     "utilizablePeor": 827
   },
   "siguientes": {
-    "primeraSenal": 112,
-    "utilizable": 226,
-    "utilizablePeor": 251
+    "primeraSenal": 108,
+    "utilizable": 224,
+    "utilizablePeor": 246
   },
   "sinConexion": "abre, navega y juega",
   "fluidez": {
@@ -26,64 +26,64 @@
       "masDe34": 0
     },
     "arrastre": {
-      "fotogramas": 160,
+      "fotogramas": 162,
       "fps": 60,
       "peor": 16.8,
       "masDe34": 0
     },
     "menus": {
-      "fotogramas": 94,
+      "fotogramas": 95,
       "fps": 60,
       "peor": 16.8,
       "masDe34": 0
     },
     "pantallas": {
-      "fotogramas": 139,
-      "fps": 60,
-      "peor": 16.8,
+      "fotogramas": 138,
+      "fps": 59.6,
+      "peor": 33.3,
       "masDe34": 0
     },
     "total": {
-      "fotogramas": 585,
-      "fps": 60,
-      "peor": 16.8,
+      "fotogramas": 587,
+      "fps": 59.9,
+      "peor": 33.3,
       "masDe34": 0
     }
   },
   "entrenador": {
     "condiciones": "navegador entero limitado al 25 % de un núcleo",
     "freno": {
-      "periodos": 5669,
-      "frenados": 4875
+      "periodos": 4388,
+      "frenados": 3765
     },
-    "consejos": 42,
-    "mediana": 490,
-    "p95": 667,
-    "peor": 701,
+    "consejos": 40,
+    "mediana": 423,
+    "p95": 579,
+    "peor": 686,
     "masDe1s": 0
   },
   "nuevoConConexion": {
-    "primeraSenal": 560,
+    "primeraSenal": 564,
     "primeraSenalPeor": 572,
-    "utilizable": 972,
-    "utilizablePeor": 977
+    "utilizable": 979,
+    "utilizablePeor": 988
   },
   "conProgresoConConexion": {
-    "primeraSenal": 556,
+    "primeraSenal": 548,
     "primeraSenalPeor": 568,
-    "utilizable": 1114,
-    "utilizablePeor": 1117
+    "utilizable": 1124,
+    "utilizablePeor": 1128
   },
   "nuevoLighthouse": {
-    "primeraSenal": 676,
-    "primeraSenalPeor": 680,
-    "utilizable": 1536,
-    "utilizablePeor": 1559
+    "primeraSenal": 680,
+    "primeraSenalPeor": 700,
+    "utilizable": 1532,
+    "utilizablePeor": 1550
   },
   "conProgresoLighthouse": {
-    "primeraSenal": 676,
-    "primeraSenalPeor": 680,
-    "utilizable": 1678,
-    "utilizablePeor": 1682
+    "primeraSenal": 680,
+    "primeraSenalPeor": 688,
+    "utilizable": 1691,
+    "utilizablePeor": 1708
   }
 }
