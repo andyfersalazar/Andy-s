@@ -52,22 +52,54 @@ Coincidencia con la jugada que hizo la persona en partidas que no se usaron para
 | 1300 | 36,4 % | 53,2 % | 53,4 % |
 | 1500 | 39,1 % | 52,8 % | 53,2 % |
 | 1700 | 38,2 % | 55,5 % | 55,2 % |
+| 1900 | 42,4 % | 55,7 % | 56,8 % |
 
 Maia aporta casi todo el parecido humano; los rasgos sirven para dar a cada rival su carácter y su punto débil.
 
 ## Resultados de las mediciones
 
-<!-- RESULTADOS -->
+Datos completos en `docs/mediciones.json` y `docs/torneo.json`. Se repiten con `npm run measure` y `tools/tournament.sh`.
+
+| Área | Límite | Resultado |
+|---|---|---|
+| Primera señal visual (procesador ×4 más lento, 1,6 Mb/s, 150 ms) | ≤ 0,5 s | 0,24 s |
+| Inicio utilizable, mismas condiciones | ≤ 1,5 s | 1,15 s (peor de 5: 1,16 s) |
+| Siguientes aperturas | ≤ 0,5 s | 0,24 s (peor de 9: 0,28 s) |
+| Animaciones, procesador ×4 más lento | 60 fps, ningún fotograma > 34 ms | 60 fps al mover, capturar, arrastrar y abrir hojas; 59,5 al cambiar de pestaña. Peor fotograma: 33,3 ms |
+| Consejo del entrenador (interfaz ×4 más lenta) | ≤ 1 s | 0,64 s (peor de 14: 0,66 s) |
+| Nilo: piezas regaladas a la vista | < 1 % | 0,05 % de 1.894 jugadas (2,1 % contando ataques lejanos, su punto débil) |
+| Orden de rivales | cada uno supera al anterior, ≥ 30 partidas | se cumple en las nueve parejas |
+| Ejercicios | 100 % verificados | 7.852 de 7.852 |
+
+| Pareja | Partidas | Gana – tablas – pierde | Puntos |
+|---|---|---|---|
+| Lola – Nilo | 32 | 22 – 7 – 3 | 80 % |
+| Bruno – Lola | 32 | 29 – 1 – 2 | 92 % |
+| Carmen – Bruno | 32 | 25 – 2 – 5 | 81 % |
+| Mateo – Carmen | 40 | 31 – 2 – 7 | 80 % |
+| Inés – Mateo | 40 | 34 – 4 – 2 | 90 % |
+| Tomás – Inés | 32 | 25 – 4 – 3 | 84 % |
+| Valeria – Tomás | 32 | 25 – 3 – 4 | 83 % |
+| Akira – Valeria | 32 | 25 – 6 – 1 | 88 % |
+| Vera – Akira | 32 | 27 – 5 – 0 | 92 % |
+
+En el torneo Vera juega con 120.000 nodos por jugada como máximo; en la app, con hasta 350.000.
 
 ## Limitaciones conocidas
 
-<!-- LIMITES -->
+- **El Elo de los rivales es aproximado.** El orden está medido con partidas entre vecinos; la cifra es una estimación a partir de la banda de Lichess con la que se ajustó cada uno (y el Elo de Lichess suele ser más alto que el de la federación).
+- **El sonido es una síntesis de madera**, no una grabación.
+- **La carga se midió en un servidor local** con 1,6 Mb/s, 150 ms de ida y vuelta y procesador 4 veces más lento. No incluye el tiempo de resolver el nombre del dominio ni de abrir la conexión segura, que en un alojamiento real suma algo a la primera visita.
+- **El consejo se midió con solo la interfaz ralentizada:** Chromium no frena los workers. En un móvil modesto el motor llega menos hondo en el mismo tiempo.
+- **iPhone:** Safari no permite vibrar desde la web.
+- **Por probar en un teléfono real:** sensación al arrastrar, volumen y timbre del sonido, vibración, calor y batería en partidas largas, instalación en iOS y Android, y lector de pantalla (TalkBack y VoiceOver).
+- **Fuera de esta versión:** partidas en línea en tiempo real, cuentas y pagos.
 
 ## Regenerar datos
 
 - Ejercicios: `tools/select-puzzles.py` elige de la base de Lichess, `tools/verify-puzzles.ts` los comprueba con Stockfish y `tools/build-puzzles.ts` escribe `public/data/`.
 - Contenido: `node tools/verify-content.ts` comprueba lecciones, finales, aperturas y partidas maestras.
-- Rivales: `tools/fit-human.ts` ajusta los pesos, `tools/tournament.sh carpeta` enfrenta a los vecinos.
+- Rivales: `tools/fit-human.ts` ajusta los pesos, `tools/tournament.sh carpeta` enfrenta a los vecinos y `node tools/combine.ts carpeta/*.log` resume el resultado.
 - Iconos y tipografía: `npm run build` los genera; `node tools/build-icons.ts` rehace el icono de la app.
 - Capturas: `node tools/shots.ts carpeta "hoy,jugar" "360x640,390x844,1280x800" "claro,oscuro"`.
 

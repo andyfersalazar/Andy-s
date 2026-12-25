@@ -1,7 +1,7 @@
 // Modelo humano: qué ve una persona de cada nivel. Cada jugada legal recibe rasgos visibles a simple vista
 // (capturas, piezas atacadas, recapturas, desarrollo, enroque…) más la evaluación del motor a poca profundidad.
 // Los pesos se ajustaron con partidas reales de Lichess (tools/fit-human.ts); no hay jugadas al azar.
-import { Position, type Move, type Color, from, to, promo, isCapture, isCastle, typeOf, VALUE, P, N, B, R, Q, K, SQUARES, fileOf, rankOf } from '../core/chess.ts'
+import { Position, type Move, type Color, from, to, promo, isCapture, isCastle, typeOf, P, N, B, R, Q, K, SQUARES, fileOf, rankOf } from '../core/chess.ts'
 import { analyse, isMateScore } from './light.ts'
 
 export const FEATURES = ['gana', 'pierdeAlTomar', 'cuelgaCerca', 'cuelgaLejos', 'salva', 'recaptura', 'jaque', 'mate', 'permiteMate', 'enroque', 'desarrolla', 'centro', 'reyPronto', 'damaPronto', 'repitePieza', 'retrocede', 'flanco', 'amenaza', 'corona', 'motor2', 'motorMucho', 'casilla', 'peonPasado', 'vuelve', 'distancia', 'maia'] as const
@@ -67,7 +67,7 @@ export function features(p: Position, ctx: Ctx = {}): Cand[] {
     f[I.salva] = clip(Math.max(0, Math.max(risk.near, risk.far) - Math.max(h.near, h.far)) / 100, 9)
     if (!f[I.mate] && mateInOne(p)) f[I.permiteMate] = 1
     if (!chk) { p.makeNull(); f[I.amenaza] = clip(hanging(p).near / 100, 9); p.unmakeNull() }
-    f[I.casilla] = clip(((us ? -p.mg : p.mg) - pst0 - (isCapture(m) ? VALUE[typeOf(p.b[b])] * 0 : 0)) / 50, 3)
+    f[I.casilla] = clip(((us ? -p.mg : p.mg) - pst0) / 50, 3)
     if (isCapture(m) || promo(m)) f[I.casilla] = 0
     p.unmake(m)
     const e = ev.get(m) ?? top, loss = isMateScore(top) && !isMateScore(e) ? 900 : Math.max(0, top - e)

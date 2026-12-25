@@ -47,7 +47,7 @@ export function LessonScreen({ arg }: { arg: string }) {
       if (s.t === 'mate' && l!.id === 'pasillo' && uci(m) === 'd2d8') { st.locked = true; setTimeout(() => { st.play(st.p.legal()[0], 260); v.msg = 'Remata: la torre está lista.'; up(0) }, 400); setTimeout(() => { good(s.done) }, 1500); return }
     }
     v.tries++; play('bad'); st.locked = true; v.msg = v.tries > 1 && 'hint' in s ? s.hint : 'Prueba otra vez.'; up(0)
-    const f = before.fen(), last = st.last; void last; setTimeout(() => { st.back(f); st.locked = false; if (v.tries > 2 && s.t === 'pz') { const x = st.p.find(v.pz!.moves[v.k]) as Move; st.mark({ hint: [sqName(from(x))] }); v.msg = 'Mira la pieza marcada.' } else if (v.tries > 2 && s.t === 'move') st.arrows([{ from: s.ok[0].slice(0, 2), to: s.ok[0].slice(2, 4), kind: 'good' }]); up(0) }, still() ? 500 : 650)
+    const f = before.fen(); setTimeout(() => { st.back(f); st.locked = false; if (v.tries > 2 && s.t === 'pz') { const x = st.p.find(v.pz!.moves[v.k]) as Move; st.mark({ hint: [sqName(from(x))] }); v.msg = 'Mira la pieza marcada.' } else if (v.tries > 2 && s.t === 'move') st.arrows([{ from: s.ok[0].slice(0, 2), to: s.ok[0].slice(2, 4), kind: 'good' }]); up(0) }, still() ? 500 : 650)
   }
   const quiz = (i: number) => { if (s.t !== 'quiz' || v.ok) return; if (i === s.a) good(s.done); else { v.tries++; play('bad'); v.msg = 'No. Míralo otra vez.'; up(0) } }
   const next = () => { if (v.i + 1 >= steps.length) { v.fin = true; const first = !S.done['l.' + arg]; set(x => { x.done['l.' + arg] ??= Date.now() }); active(2); if (first) burst('level'); up(0) } else { v.i++; void enter() } }

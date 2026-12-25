@@ -1,0 +1,81 @@
+{
+ "parejas": [
+  {
+   "pareja": "Lola – Nilo",
+   "partidas": 32,
+   "gana": 22,
+   "tablas": 7,
+   "pierde": 3,
+   "puntos": 80
+  },
+  {
+   "pareja": "Bruno – Lola",
+   "partidas": 32,
+   "gana": 29,
+   "tablas": 1,
+   "pierde": 2,
+   "puntos": 92
+  },
+  {
+   "pareja": "Carmen – Bruno",
+   "partidas": 32,
+   "gana": 25,
+   "tablas": 2,
+   "pierde": 5,
+   "puntos": 81
+  },
+  {
+   "pareja": "Mateo – Carmen",
+   "partidas": 40,
+   "gana": 31,
+   "tablas": 2,
+   "pierde": 7,
+   "puntos": 80
+  },
+  {
+   "pareja": "Inés – Mateo",
+   "partidas": 40,
+   "gana": 34,
+   "tablas": 4,
+   "pierde": 2,
+   "puntos": 90
+  },
+  {
+   "pareja": "Tomás – Inés",
+   "partidas": 32,
+   "gana": 25,
+   "tablas": 4,
+   "pierde": 3,
+   "puntos": 84
+  },
+  {
+   "pareja": "Valeria – Tomás",
+   "partidas": 32,
+   "gana": 25,
+   "tablas": 3,
+   "pierde": 4,
+   "puntos": 83
+  },
+  {
+   "pareja": "Akira – Valeria",
+   "partidas": 32,
+   "gana": 25,
+   "tablas": 6,
+   "pierde": 1,
+   "puntos": 88
+  },
+  {
+   "pareja": "Vera – Akira",
+   "partidas": 32,
+   "gana": 27,
+   "tablas": 5,
+   "pierde": 0,
+   "puntos": 92
+  }
+ ],
+ "nilo": {
+  "jugadas": 1894,
+  "regalaALaVista": 0.05,
+  "regalaContandoLejanas": 2.11
+ }
+}
