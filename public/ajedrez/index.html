@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" data-ui="light">
+<head>
+<meta charset="utf-8">
+<title>Tempo ajedrez</title>
+<meta name="claude:search" content="Aplicación móvil en español para jugar y aprender ajedrez, llamada Tempo. Reto diario, diez rivales y uno a tu medida con Stockfish, entrenador, revisión de partidas, táctica puntuada y contrarreloj, curso por unidades, aperturas, finales y partidas inmortales. Niveles, racha y logros. Diseño claro y minimalista con modo oscuro, once juegos de piezas y doce tableros. Similar a un entrenador de ajedrez o chess trainer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<script>try{const u=JSON.parse(localStorage.getItem('tempo.ui')||'{}'),r=document.documentElement;if(u.d)r.dataset.ui=u.d;for(const k in u.v||{})r.style.setProperty(k,u.v[k])}catch(e){}</script>
+<link rel="icon" href="icono.svg">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&display=swap">
+<link rel="stylesheet" href="app.css">
+<style id="pieces"></style>
+</head>
+<body>
+<div id="app">
+  <main id="view"><p class="boot">Tempo</p></main>
+  <nav id="nav" aria-label="Secciones"></nav>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="say" class="sr" aria-live="assertive"></div>
+<noscript>Tempo necesita JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
