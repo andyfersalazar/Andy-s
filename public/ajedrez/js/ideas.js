@@ -8,6 +8,9 @@ export const LESSON = { mate: 'mate', horquilla: 'horquilla', clavada: 'clavada'
 // ¿Se puede ganar material capturando esa pieza? (mira al atacante más barato y si hay defensa)
 export function hanging(c, k) { const e = opp(k); return all(c, k).filter(p => p.type !== 'k').map(p => { const A = c.attackers(p.square, e); if (!A.length) return null; const low = Math.min(...A.map(a => V[c.get(a).type])), D = c.attackers(p.square, k); return !D.length ? { ...p, free: true, by: A } : low < V[p.type] ? { ...p, free: false, by: A } : null }).filter(Boolean).sort((a, b) => V[b.type] - V[a.type]) }
 // Motivo táctico de una jugada
+// Balance de material de una línea, medido cuando se calman las capturas. Positivo: gana quien mueve primero
+export function balance(fen, pv) { const c = new Chess(fen), me = c.turn(); let net = 0, calm = null; for (const u of pv.slice(0, 8)) { let m; try { m = c.move(uci(u)) } catch { break } const s = m.color === me ? 1 : -1; if (m.captured) net += s * V[m.captured]; if (m.promotion) net += s * (V[m.promotion] - 1); if (!m.captured && !c.inCheck()) calm = net } return calm ?? net }
+export const haul = n => n >= 9 ? 'la dama o su valor' : n >= 5 ? 'una torre o su valor' : n >= 3 ? 'una pieza' : n === 2 ? 'dos peones o su valor' : n === 1 ? 'un peón' : ''
 const memo = new Map()
 export function motif(fen, u) { const k = fen + u; if (memo.has(k)) return memo.get(k); if (memo.size > 160) memo.clear(); const r = motif1(fen, u); memo.set(k, r); return r }
 function motif1(fen, u) {
@@ -29,11 +32,11 @@ export function whyBad(fen, m, after, bestU, es) {
   if (mt != null && (mt > 0) !== (me === 'w')) { const back = rep && motif(m.after, rep); return { txt: `Permite mate en ${Math.abs(mt)}.`, theme: back?.t === 'pasillo' ? 'pasillo' : 'mate' } }
   if (bestU) { const b = motif(fen, bestU); if (b && ['mate', 'pasillo'].includes(b.t)) return { txt: `Tenías mate: ${es(b.m.san)}.`, theme: b.t } }
   if (rep) {
-    const r = motif(m.after, rep), cap = c.get(rep.slice(2, 4)); let net = 0, low = 0; const d = new Chess(m.after); after.pv.slice(0, 5).forEach((u, i) => { try { const x = d.move(uci(u)); if (x.captured) net += (x.color === me ? 1 : -1) * V[x.captured]; if (i % 2 || i === 0) low = Math.min(low, net) } catch {} }); const loses = net <= -2 || low <= -2 && after.pv.length < 3
+    const r = motif(m.after, rep), cap = c.get(rep.slice(2, 4)); const cost = balance(m.after, after.pv) - (m.captured ? V[m.captured] : 0), loses = cost >= 2
     if (r && r.t === 'horquilla' && loses) return { txt: `${es(r.m.san)} ${r.txt}.`, theme: r.t }
     if (r && ['clavada', 'enfilada', 'descubierta'].includes(r.t) && loses) return { txt: `${es(r.m.san)} ${r.txt}.`, theme: r.t }
     if (cap && cap.color === me && loses) { const free = !c.attackers(rep.slice(2, 4), me).length, own = rep.slice(2, 4) === m.to, was = new Chess(fen), guard = free && !own && was.get(rep.slice(2, 4)) && was.attackers(rep.slice(2, 4), me).includes(m.from); return { txt: guard ? `${cap1(UN[cap.type])} de ${rep.slice(2, 4)} quedó sin defensa: ${UN[m.piece]} la protegía.` : free ? `${cap1(UN[cap.type])} ${own ? 'llega a una casilla atacada' : 'de ' + rep.slice(2, 4) + ' está sin defensa'}.` : `Pierdes ${UN[cap.type]} de ${rep.slice(2, 4)}: vale más que la pieza que lo ataca.`, theme: 'colgada' } }
-    if (loses) return { txt: `Con ${es(r?.m.san || new Chess(m.after).move(uci(rep)).san)} pierdes material.`, theme: r?.t || 'colgada' }
+    if (loses) return { txt: `Con ${es(r?.m.san || new Chess(m.after).move(uci(rep)).san)} pierdes ${haul(cost)}.`, theme: r?.t || 'colgada' }
   }
   if (bestU) { const b = motif(fen, bestU); if (b && ['horquilla', 'clavada', 'enfilada', 'descubierta', 'colgada'].includes(b.t)) return { txt: `Se te escapó ${es(b.m.san)}: ${b.txt}.`, theme: b.t } }
   const side = castled(c, me), n = +fen.split(' ')[5]

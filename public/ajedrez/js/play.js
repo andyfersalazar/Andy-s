@@ -8,7 +8,7 @@ import { play, buzz, reduced } from './fx.js'
 import * as E from './engine.js'
 import { BOTS, TIMES, OPENINGS, openingName } from './data-juego.js'
 import { whyBad, motif, LABEL } from './ideas.js'
-import { idea, purpose, threat, ask, plan, facts, say1, verdict, debrief, flip, hello, praise, again, trap, speak, canSpeak, FACE, isEnd } from './coach.js'
+import { idea, purpose, threat, ask, plan, facts, say1, verdict, debrief, flip, hello, praise, again, trap, speak, canSpeak, FACE, isEnd, inWords, upper, cause } from './coach.js'
 import { mails, askCode } from './mail.js'
 
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
@@ -50,6 +50,8 @@ export function took(c) {
   return { w: row('w', 'b'), b: row('b', 'w') }
 }
 const ES = { N: 'C', B: 'A', R: 'T', Q: 'D', K: 'R' }
+// Nombre de la jugada en los textos: con palabras o en notación, según prefiera el jugador
+export const nm = san => S.set.words === false ? es(san) : inWords(san), cap = t => S.set.words === false ? t : upper(t)
 export const es = san => san.replace(/[NBRQK]/g, x => ES[x])
 
 register('partida', (v) => {
@@ -77,7 +79,9 @@ register('partida', (v) => {
   // ---- entrenador ----
   // small: contexto · txt: idea principal · lines: jugadas explicadas (se tocan para verlas) · mood: gesto
   let blink = 0, curr = null, mineTxt = '', wEnd = 50, bad = null, redo = false, map = null, lines = [], best = null, avoid = '', run = 0, idle = 0, demoing = 0, phase = isEnd(c) ? 2 : L.san.length > 24 ? 1 : 0
-  const ask1 = o => E.search({ depth: 12, time: 900, tag: 'coach', first: true, ...o }), sgn = L.me === 'w' ? 1 : -1, W = l => E.winp(l.val * sgn), wait = ms => new Promise(r => setTimeout(r, ms)), sq2 = u => [u.slice(0, 2), u.slice(2, 4)], low = t => t[0].toLowerCase() + t.slice(1)
+  let fuerte = false // el mismo motor juzga el antes y el después de cada jugada
+  if (coach) setTimeout(() => v.isConnected && E.bootDeep(), 2500)
+  const ask1 = o => E.search({ depth: 12, time: 900, tag: 'coach', first: true, strong: fuerte, ...o }), sgn = L.me === 'w' ? 1 : -1, W = l => E.winp(l.val * sgn), wait = ms => new Promise(r => setTimeout(r, ms)), sq2 = u => [u.slice(0, 2), u.slice(2, 4)], low = t => /^([CATDR][a-hx1-8]|O-O)/.test(t) ? t : t[0].toLowerCase() + t.slice(1)
   // Deja pintar un fotograma entre cálculos para que el tablero nunca se congele
   const breathe = () => window.scheduler?.yield ? scheduler.yield() : new Promise(r => setTimeout(r))
   if (coach) { v.classList.add('ent'); blink = setInterval(() => { if (!document.hidden && !reduced()) $('.bl', v)?.animate([{ transform: 'none' }, { transform: 'scaleY(.08)' }, { transform: 'none' }], 170) }, 4300); $('.coach', v).innerHTML = `${FACE}<div class="tx"><p class="c0"></p><p class="c1"></p><div class="cl"></div><div class="ca"></div></div>`; board.onPick = s => look(s) }
@@ -87,13 +91,13 @@ register('partida', (v) => {
   function tell(txt, kind = '', small = '', acts = '', ls = [], mood = '') {
     const e = $('.coach', v); if (!e.firstChild) e.innerHTML = '<div class="tx"><p class="c0"></p><p class="c1"></p><div class="cl"></div><div class="ca"></div></div>'
     const put = (q, h, cls) => { const x = $(q, e); if (x._h === h + cls) return false; x._h = h + cls; x.className = cls; x.innerHTML = h; x.hidden = !h; if (h && q !== '.c1') x.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: reduced() ? 0 : 340, easing: 'cubic-bezier(.2,.8,.2,1)' }); return h }
-    if (ls.length && !hold) curr = [txt, kind, small, acts, ls, mood]; lines = ls; put('.c0', esc(small), 'c0'); const fresh = put('.c1', txt, 'c1 ' + kind); if (fresh && !reduced()) words($('.c1', e))
-    put('.cl', ls.map((l, i) => `<button class="ln ${l.k}" data-a="line:${i}"><i>${ic(MARK[l.k])}</i><span>${l.txt}</span></button>`).join(''), 'cl'); put('.ca', acts, 'ca')
+    if (ls.length && !hold) curr = [txt, kind, small, acts, ls, mood]; lines = ls; put('.c0', cap(esc(small)), 'c0'); const fresh = put('.c1', cap(txt), 'c1 ' + kind); if (fresh && !reduced()) words($('.c1', e))
+    put('.cl', ls.map((l, i) => `<button class="ln ${l.k}" data-a="line:${i}"><i>${ic(MARK[l.k])}</i><span>${cap(l.txt)}</span></button>`).join(''), 'cl'); put('.ca', acts, 'ca')
     if (coach) { look(ls[0]?.u?.slice(2, 4), mood || (kind === 'no' ? 'alert' : kind === 'si' ? 'happy' : '')); const f = $('.face', v); if (fresh && f) { f.classList.add('talk'); setTimeout(() => f.classList.remove('talk'), 900) } if (S.set.voice && fresh) speak([txt, ...ls.map(l => l.txt)].join(' ').replace(/<[^>]+>/g, '')) }
   }
   // Las palabras aparecen al ritmo de quien habla
   function words(e) { let k = 0; const T = [], t = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); while (t.nextNode()) T.push(t.currentNode); for (const n of T) { const f = document.createDocumentFragment(); for (const w of n.data.split(/(\s+)/)) { if (!w.trim()) { f.append(w); continue } const s = document.createElement('span'); s.className = 'w'; s.style.animationDelay = k++ * 26 + 'ms'; s.textContent = w; f.append(s) } n.replaceWith(f) } }
-  const good1 = (fen, l) => ({ k: 'g', u: l.pv[0], pv: l.pv, txt: `<b>${es(sanOf(fen, l.pv[0]))}</b> para ${purpose(fen, l.pv, es) || 'reforzar tu posición'}.` })
+  const good1 = (fen, l) => ({ k: 'g', u: l.pv[0], pv: l.pv, txt: `<b>${nm(sanOf(fen, l.pv[0]))}</b> para ${purpose(fen, l.pv, nm) || 'reforzar tu posición'}.` })
   const draw1 = extra => board.arrows([...lines.map(l => [...sq2(l.u), l.k]), ...(extra || [])])
 
   async function mine(m, dragged) {
@@ -104,22 +108,22 @@ register('partida', (v) => {
     look(m.to, 'think'); const r = await ask1({ fen: c.fen(), depth: 11 }); if (g !== gen || over()) return
     const a = r?.lines[0]; evbar(a); const base = await b0; if (g !== gen || over()) return
     if (a && base?.lines[0]) {
-      const w0 = W(base.lines[0]), drop = Math.max(0, w0 - W(a)), u = m.from + m.to + (m.promotion || ''), same = base.best === u, nm = openingName(L.san), book = nm && L.san.length < 14 && drop < 9; wEnd = W(a)
-      const item = { n: Math.ceil(L.san.length / 2), san: x.san, drop: same ? 0 : drop }; (L.log ||= []).push(item); if (redo) item.redo = 1; let pause = 0; mineTxt = ''
-      if (!same && drop >= 11) { const w = whyBad(prev, x, a, base.best, es), aim = w.weak && purpose(prev, base.lines[0].pv, es); if (aim) w.txt = `${w.txt} Convenía ${aim}.`; item.theme = w.theme; item.txt = w.txt; note(w.theme, false); run = 0
+      const w0 = W(base.lines[0]), drop = Math.max(0, w0 - W(a)), u = m.from + m.to + (m.promotion || ''), same = base.best === u, opn = openingName(L.san), book = opn && L.san.length < 14 && drop < 9; wEnd = W(a)
+      const item = { ply: L.san.length - 1, pv: a.pv.slice(0, 7), n: Math.ceil(L.san.length / 2), san: x.san, drop: same ? 0 : drop }; (L.log ||= []).push(item); if (redo) item.redo = 1; let pause = 0; mineTxt = ''
+      if (!same && drop >= 11) { const w = whyBad(prev, x, a, base.best, nm), aim = w.weak && purpose(prev, base.lines[0].pv, nm); if (aim) w.txt = `${w.txt} Convenía ${aim}.`; item.theme = w.theme; item.txt = w.txt; note(w.theme, false); run = 0
         if (drop >= 16 && w0 > 12) { hold = true; play('bad'); buzz([30, 40, 30]); board.badge(m.to, drop > 28 ? 'blun' : 'mist', drop > 28 ? '??' : '?'); bad = { prev, base: base.lines[0], pv: r.lines[0].pv, big: drop > 28, san: x.san, txt: [red === u ? 'Esta era la que había que evitar.' : '', w.txt, again(L.log, w.theme)].filter(Boolean).join(' ') }; save(); return showBad() }
         // Imprecisión: se ven la jugada hecha y la mejor, con una pausa para leerlo
-        board.badge(m.to, 'inac', '?!'); tell(`${es(x.san)} se puede jugar, pero había algo mejor.`, '', '', '', [good1(prev, base.lines[0])], 'think'); board.arrows([[...sq2(base.best), 'g'], [m.from, m.to, 'r']]); pause = 2600; mineTxt = `En lugar de ${es(x.san)}, mejor ${es(sanOf(prev, base.best))}.`
+        board.badge(m.to, 'inac', '?!'); tell(`${nm(x.san)} se puede jugar, pero había algo mejor.`, '', '', '', [good1(prev, base.lines[0])], 'think'); board.arrows([[...sq2(base.best), 'g'], [m.from, m.to, 'r']]); pause = 2600; mineTxt = `En lugar de ${nm(x.san)}, mejor ${nm(sanOf(prev, base.best))}.`
       } else {
         run++; const why = idea(prev, u), top = same && !book && quick(c).length > 3 && L.san.length > 6; board.arrows([[m.from, m.to, 'g']]); if (top) board.badge(m.to, 'best', '★'); if (redo || (top && run % 3 === 0)) play('good')
-        tell(redo ? `Mucho mejor. ${why ? `Sirve para ${why}.` : 'Tu posición se sostiene.'}` : book ? `${esc(nm)}. ${why ? `Sirve para ${why}.` : ''}` : `${praise(top, run)} ${why ? `${es(x.san)} sirve para ${why}.` : ''}`, 'si', '', '', [], 'happy'); pause = show() ? 1500 : 1100
+        tell(redo ? `Mucho mejor. ${why ? `Sirve para ${why}.` : 'Tu posición se sostiene.'}` : book ? `${esc(opn)}. ${why ? `Sirve para ${why}.` : ''}` : `${praise(top, run)} ${why ? `${nm(x.san)} sirve para ${why}.` : ''}`, 'si', '', '', [], 'happy'); pause = show() ? 1500 : 1100
       }
       redo = false; if (c.isGameOver()) return end(); hold = true; if (timed && L.clk[L.me] < 60000) pause = 300; await wait(reduced() ? pause : pause / Math.max(1, S.set.speed)); if (g !== gen || over()) return; hold = false
     }
     turn()
   }
   const showBad = () => {
-    paint(); const f = bad.pv[0]; tell(bad.txt, 'no', `${es(bad.san)} es un ${bad.big ? 'error grave' : 'error'}`, `<button class="btn ink" data-a="retry">Repensar</button><button class="btn" data-a="see">Ver qué pasa</button><button class="btn txt" data-a="keep">Seguir</button>`, show() ? [good1(bad.prev, bad.base)] : [], 'alert')
+    paint(); const f = bad.pv[0]; tell(bad.txt, 'no', `${nm(bad.san)} es un ${bad.big ? 'error grave' : 'error'}`, `<button class="btn ink" data-a="retry">Repensar</button><button class="btn" data-a="see">Ver qué pasa</button><button class="btn txt" data-a="keep">Seguir</button>`, show() ? [good1(bad.prev, bad.base)] : [], 'alert')
     board.arrows([[...sq2(f), 'b'], ...(show() ? [[...sq2(bad.base.pv[0]), 'g']] : [])]); look(f.slice(2, 4))
   }
   const resume = (ls, a) => { board.setMoves(c, c.turn()); if (a) tell(...a); lines = ls; draw1() }
@@ -127,32 +131,35 @@ register('partida', (v) => {
   async function demo(fen, pv, title, back) {
     const id = ++demoing, g = gen, d = new Chess(fen), me = L.me; clearTimeout(idle); board.setMoves(null); board.badge(); board.arrows([]); if (fen !== c.fen()) board.set(fen); board.onTap = () => { demoing++; return true }; const live = () => id === demoing && g === gen && !over() && v.isConnected
     await wait(fen !== c.fen() ? 380 : 60)
-    for (const [i, u] of pv.slice(0, 4).entries()) { if (!live()) break; const before = d.fen(), mineT = d.turn() === me; let x; try { x = d.move(uci(u)) } catch { break } const w = idea(before, u, mineT ? 'yo' : 'el'); tell(`<b>${es(x.san)}</b>${w ? `, para ${w}` : ''}.`, '', `${title} · ${mineT ? 'tú' : esc(B.name)}`, '', [], mineT ? '' : 'think'); board.play(x, { check: d.inCheck(), mate: d.isCheckmate() }); look(x.to); if (d.isGameOver()) { await wait(1300); break } for (let t = 0; t < 17 && live(); t++) await wait(100) }
+    for (const [i, u] of pv.slice(0, 4).entries()) { if (!live()) break; const before = d.fen(), mineT = d.turn() === me; let x; try { x = d.move(uci(u)) } catch { break } const w = idea(before, u, mineT ? 'yo' : 'el'); tell(`<b>${nm(x.san)}</b>${w ? `, para ${w}` : ''}.`, '', `${title} · ${mineT ? 'tú' : esc(B.name)}`, '', [], mineT ? '' : 'think'); board.play(x, { check: d.inCheck(), mate: d.isCheckmate() }); look(x.to); if (d.isGameOver()) { await wait(1300); break } for (let t = 0; t < 17 && live(); t++) await wait(100) }
     board.onTap = null; if (g !== gen || over() || !v.isConnected) return; board.set(c.fen(), { last: last() }); if (c.inCheck()) board.check(c.findPiece({ type: 'k', color: c.turn() })[0]); back()
   }
   // Al llegar tu turno: lee la posición y la explica con una idea y uno o dos ejemplos señalados
   async function guide(r, g, lm) {
-    const A = r?.lines[0]; if (!A) return; best = A; const good = r.lines.filter(l => W(A) - W(l) < 5).map(l => l.pv[0]), fen = c.fen(), gain = W(A) - wEnd, mot = motif(fen, r.best), first = !L.said && L.san.length < 2, p = H.at(-1), hisIdea = p && idea(p.before, p.from + p.to + (p.promotion || ''), 'el'), his = [mineTxt, hisIdea ? `${es(p.san)}: quiere ${hisIdea}.` : ''].filter(Boolean).slice(-1)[0] || ''
-    const fl = !c.inCheck() && flip(fen), [t, M] = await Promise.all([fl ? E.search({ fen: fl, depth: 10, time: 400, tag: 'threat' }) : null, show() ? E.search({ fen, depth: 8, time: 700, multipv: Math.min(60, quick(c).length), tag: 'threat' }) : null]); if (g !== gen || over()) return
+    const A = r?.lines[0]; if (!A) return; best = A; const good = r.lines.filter(l => W(A) - W(l) < 5).map(l => l.pv[0]), fen = c.fen(), gain = W(A) - wEnd, mot = motif(fen, r.best), first = !L.said && L.san.length < 2, p = H.at(-1), hisIdea = p && idea(p.before, p.from + p.to + (p.promotion || ''), 'el'), his = [mineTxt, hisIdea ? `${nm(p.san)}: quiere ${hisIdea}.` : ''].filter(Boolean).slice(-1)[0] || ''
+    const fl = !c.inCheck() && flip(fen), [t, M] = await Promise.all([fl ? E.search({ fen: fl, depth: 10, time: 400, strong: fuerte, tag: 'threat' }) : null, show() ? E.search({ fen, depth: 8, time: 700, multipv: Math.min(60, quick(c).length), tag: 'threat' }) : null]); if (g !== gen || over()) return
     await breathe(); if (g !== gen || over()) return
-    const th = t && threat(fen, t.lines[0], A.val, es), blunder = gain > 13 && mot && W(A) > 45 && L.san.length > 1; let head = '', kind = '', mood = '', small = his
+    const th = t && threat(fen, t.lines[0], A.val, nm), blunder = gain > 13 && mot && W(A) > 45 && L.san.length > 1; let head = '', kind = '', mood = '', small = his
     if (M) { map = new Map(M.lines.map(l => [l.pv[0], W(l)])); map.good = good; if (board.sel) board.select(board.sel, true) }
+    // ¿Lo que acaba de pasar es consecuencia de una decisión anterior?
+    const why0 = p && cause((L.log || []).filter(x => !x.gone && x.drop >= 11), L.san.length - 1, p.from + p.to + (p.promotion || '')); let back = ''
+    if (why0 && (p.captured || W(A) < 30) && !redo) { small = `Viene de tu ${nm(why0.san)}, en la jugada ${why0.n}.`; back = `<button class="btn" data-a="rewind:${why0.ply}">Volver a ese momento</button>` }
     if (first) { head = hello(weak(2)[0]?.t); small = '' }
     else if (redo) { small = 'Otra oportunidad'; head = show() ? 'Compara las dos flechas antes de decidir.' : ask(fen, r.best) }
     else if (c.inCheck()) { head = show() ? 'Estás en jaque. Esta es la mejor salida.' : 'Estás en jaque. Mueve el rey, tapa o captura.'; kind = 'no' }
-    else if (blunder) { play('good'); kind = 'si'; head = `${es(lm.san)} es un error. ${show() ? 'Aprovéchalo.' : ask(fen, r.best)}`; small = '' }
+    else if (blunder) { play('good'); kind = 'si'; back = ''; head = `${nm(lm.san)} es un error. ${show() ? 'Aprovéchalo.' : ask(fen, r.best)}`; small = '' }
     else if (th) { kind = 'no'; mood = 'warn'; head = show() ? th.txt.replace(/ ¿.*| Páralo.*/, '') : th.txt }
     else if (isEnd(c) && phase < 2) { phase = 2; head = 'Esto ya es un final. El rey deja de esconderse y los peones valen oro.' }
     else if (c.moveNumber() > 12 && phase < 1) { phase = 1; head = 'Acaba la apertura. Ahora toca mejorar piezas y buscar debilidades.' }
     else head = plan(c, L.me, good)
-    if (!show()) { tell(head, kind, small, '', [], mood); if (th && !blunder) { board.arrows([[...sq2(th.u), 't']]); look(th.u.slice(2, 4)) } if (!th) idle = setTimeout(() => g === gen && c.turn() === L.me && !hold && !hintN && tell(ask(fen, r.best), '', '¿Dudas? Empieza por aquí'), 25000); return }
+    if (!show()) { tell(head, kind, small, back, [], mood); if (th && !blunder) { board.arrows([[...sq2(th.u), 't']]); look(th.u.slice(2, 4)) } if (!th) idle = setTimeout(() => g === gen && c.turn() === L.me && !hold && !hintN && tell(ask(fen, r.best), '', '¿Dudas? Empieza por aquí'), 25000); return }
     // Preguntas sobran cuando ya se señala la respuesta
     if (!redo && /\?/.test(head)) head = say1(fen, A.pv[0])
     await breathe(); if (g !== gen || over()) return; const ls = [good1(fen, A)]; let T = null; await breathe(); if (g !== gen || over()) return
-    if (M && !redo) T = trap(fen, M.lines.filter(l => !(L.warn || []).includes(sanOf(fen, l.pv[0]))), (m, l) => l.pv.length && whyBad(fen, m, l, r.best, es), good)
-    if (redo && bad) { const m = new Chess(fen).move(bad.san); ls.push({ k: 'r', u: m.from + m.to + (m.promotion || ''), pv: [m.from + m.to + (m.promotion || ''), ...bad.pv], txt: `<b>${es(m.san)}</b> ya sabes por qué no.` }) }
-    else if (T) { const d = new Chess(T.m.after), q = await E.search({ fen: d.fen(), depth: 11, time: 350, tag: 'threat' }); if (g !== gen || over()) return; if (q && W(A) - W(q.lines[0]) >= 16) { const w = whyBad(fen, T.m, q.lines[0], r.best, es); if (!w.weak) { avoid = T.u; L.warn = [...(L.warn || []), T.m.san].slice(-4); ls.push({ k: 'r', u: T.u, pv: [T.u, ...q.lines[0].pv], txt: `Evita <b>${es(T.m.san)}</b>: ${low(w.txt).replace(/: vale/, ', que vale')}` }) } } }
-    await breathe(); if (g !== gen || over()) return; tell(head, kind, small, '', ls, mood); if (!board.sel && !board.drag) draw1([...(th && !blunder ? [[...sq2(th.u), 't']] : []), ...good.slice(1, 2).filter(u => u !== avoid).map(u => [...sq2(u), 'h'])])
+    if (M && !redo) T = trap(fen, M.lines.filter(l => !(L.warn || []).includes(sanOf(fen, l.pv[0]))), (m, l) => l.pv.length && whyBad(fen, m, l, r.best, nm), good)
+    if (redo && bad) { const m = new Chess(fen).move(bad.san); ls.push({ k: 'r', u: m.from + m.to + (m.promotion || ''), pv: [m.from + m.to + (m.promotion || ''), ...bad.pv], txt: `<b>${nm(m.san)}</b> ya sabes por qué no.` }) }
+    else if (T) { const d = new Chess(T.m.after), q = await E.search({ fen: d.fen(), depth: 11, time: 350, strong: fuerte, tag: 'threat' }); if (g !== gen || over()) return; if (q && W(A) - W(q.lines[0]) >= 16) { const w = whyBad(fen, T.m, q.lines[0], r.best, nm); if (!w.weak) { avoid = T.u; L.warn = [...(L.warn || []), T.m.san].slice(-4); ls.push({ k: 'r', u: T.u, pv: [T.u, ...q.lines[0].pv], txt: `Evita <b>${nm(T.m.san)}</b>: ${low(w.txt).replace(/: vale/, ', que vale')}` }) } } }
+    await breathe(); if (g !== gen || over()) return; tell(head, kind, small, back, ls, mood); if (!board.sel && !board.drag) draw1([...(th && !blunder ? [[...sq2(th.u), 't']] : []), ...good.slice(1, 2).filter(u => u !== avoid).map(u => [...sq2(u), 'h'])])
   }
   board.tint = u => { if (!map || !show()) return ''; if (map.good.includes(u)) return 'g'; const w = map.get(u); return w != null && Math.max(...map.values()) - w >= 20 ? 'r' : '' }
   const sanOf = (fen, m) => { try { return new Chess(fen).move(uci(m)).san } catch { return m } }
@@ -161,7 +168,7 @@ register('partida', (v) => {
     if (over()) return; if (c.isGameOver()) return end()
     if (two || c.turn() === L.me) {
       if (h) h.hidden = true; board.setMoves(c, c.turn()); const p = board.takePre(); if (p) return mine({ from: p.from, to: p.to, promotion: p.promotion && 'q' })
-      if (coach) { before = ask1({ fen: c.fen(), multipv: 3 }); const lm = H.at(-1); const li = lm && !redo && idea(lm.before, lm.from + lm.to + (lm.promotion || ''), 'el'); if (li) tell('', '', `${es(lm.san)}: quiere ${li}.`, '', [], 'think'); before.then(async r => { await breathe(); if (g !== gen) return; evbar(r?.lines[0]); guide(r, g, lm) }) } else if (!$('.coach .c1', v)?.textContent) msg(two ? 'Pasad el teléfono después de cada jugada.' : 'Suerte.')
+      if (coach) { fuerte = E.hasDeep(); before = ask1({ fen: c.fen(), multipv: 3 }); const lm = H.at(-1); const li = lm && !redo && idea(lm.before, lm.from + lm.to + (lm.promotion || ''), 'el'); if (li) tell('', '', `${es(lm.san)}: quiere ${li}.`, '', [], 'think'); before.then(async r => { await breathe(); if (g !== gen) return; evbar(r?.lines[0]); guide(r, g, lm) }) } else if (!$('.coach .c1', v)?.textContent) msg(two ? 'Pasad el teléfono después de cada jugada.' : 'Suerte.')
       return
     }
     h.hidden = false; board.setMoves(null, L.me); board.side = L.me; const st = performance.now(); let mv = null
@@ -178,29 +185,31 @@ register('partida', (v) => {
     if (L.mode === 'rated' && (real || mate)) { d = Math.round((S.rated < 10 ? 48 : 24) * (res - expected(mine, L.elo))); S.rating = Math.max(200, mine + d); S.rated++; S.rh.push(S.rating); S.rh = S.rh.slice(-60); if (res === 1 || epic) S.beat[L.bot] = (S.beat[L.bot] || 0) + 1 }
     const crown = !beat0 && S.beat[L.bot] && L.bot !== 'medida'
     if (L.san.length > 1) { S.games.unshift({ id, date: day(), bot: two ? '' : L.bot, elo: L.elo, mine, res, me: L.me, san: L.san, why: reason, ply: L.san.length, mode: L.mode, d }); S.games = S.games.slice(0, 40) }
-    const D = coach && debrief(L.log, es, LABEL), again = { bot: L.bot, mode: L.mode, time: L.tc, color: two ? 'w' : L.me === 'w' ? 'b' : 'w' }; S.live = null; save(true); paint(); clocks(); const h = $('.think', v); if (h) h.hidden = true
+    const D = coach && debrief(L.log, nm, LABEL), again = { bot: L.bot, mode: L.mode, time: L.tc, color: two ? 'w' : L.me === 'w' ? 'b' : 'w' }; S.live = null; save(true); paint(); clocks(); const h = $('.think', v); if (h) h.hidden = true
     setTimeout(() => { play(two || res === 1 ? 'win' : res ? 'draw' : 'lose'); if ((two && win !== 'd') || res === 1) { crown ? board.celebrate() : board.wave(board.king(win)); buzz([20, 40, 20, 40, 60]) } }, mate ? 1750 : 60)
     tell(esc(reason) + '.', '', '', `<button class="btn ink" data-a="review">Revisar</button>`)
     setTimeout(() => {
       if (!v.isConnected) return
       const s = sheet(`<div class="big">${two ? '' : crown ? `<span class="crown">${ic('crown')}${avatar(B, 'lg')}</span>` : avatar(B, 'lg')}<h2>${two ? (win === 'd' ? 'Tablas' : win === 'w' ? 'Ganan blancas' : 'Ganan negras') : res === 1 ? 'Victoria' : res ? 'Tablas' : 'Derrota'}</h2><p class="mut">${esc(reason)} · ${Math.ceil(L.san.length / 2)} jugadas</p>${B.say && !two && res !== .5 ? `<p class="quote">«${esc(B.say[res ? 'lose' : 'win'])}»</p>` : ''}${crown ? `<p class="up"><b>${epic && res !== 1 ? 'Aguantaste 40 jugadas. Corona conseguida' : 'Corona conseguida'}</b></p>` : ''}</div>
-      ${D && (D.key || D.fine) ? `<div class="deb"><p><small>Jugadas buenas</small>${D.fine} %</p>${D.key ? `<p><small>Momento clave</small>${D.key}</p>` : ''}${D.theme ? `<p><small>Para practicar</small>${LABEL[D.theme][0].toUpperCase() + LABEL[D.theme].slice(1)}. Ya está en tu plan.</p>` : ''}</div>` : ''}${two ? '' : `<div class="kpis">${L.mode === 'rated' ? `<div class="kpi"><b class="rt">${mine}</b><span>Elo <span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : '−'}${Math.abs(d)}</span></span></div>` : ''}<div class="kpi"><b class="xp">0</b><span>Experiencia</span></div></div>`}
+      ${D && (D.key || D.fine) ? `<div class="deb"><p><small>Jugadas buenas</small>${D.fine} %</p>${D.key ? `<p><small>Momento clave</small>${cap(D.key)}</p>` : ''}${D.theme ? `<p><small>Para practicar</small>${LABEL[D.theme][0].toUpperCase() + LABEL[D.theme].slice(1)}. Ya está en tu plan.</p>` : ''}</div>` : ''}${two ? '' : `<div class="kpis">${L.mode === 'rated' ? `<div class="kpi"><b class="rt">${mine}</b><span>Elo <span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : '−'}${Math.abs(d)}</span></span></div>` : ''}<div class="kpi"><b class="xp">0</b><span>Experiencia</span></div></div>`}
       <div class="stack">${btn('review', 'Revisar partida', 'pri wide', 'chart')}<div class="row2">${btn('again', 'Revancha', '', 'repeat')}${btn('exit', 'Salir')}</div></div>`, { review: rev, again: () => { closeSheet(true); newGame(again) }, exit: () => go('jugar') })
       const gain = two ? 0 : real || mate ? (res === 1 ? 40 + Math.round(L.elo / 50) : res ? 28 : 16) : 0
       if (gain) reward(gain, 'g'); if (L.mode === 'rated') count($('.rt', s), S.rating, mine); count($('.xp', s), gain, 0, 800)
     }, mate ? 2300 : 800)
     const rev = () => go('revision', { game: S.games.find(x => x.id === id) }); acts.review = rev
   }
-  const undo = n => { gen++; demoing++; board.onTap = null; map = null; avoid = ''; best = null; clearTimeout(idle); E.cancel(); while (n-- && L.san.length) { c.undo(); H.pop(); L.san.pop() } L.hints++; save(); $('.think', v) && ($('.think', v).hidden = true); board.badge(); board.set(c.fen(), { last: last() }); if (c.inCheck()) board.check(c.findPiece({ type: 'k', color: c.turn() })[0]); before = null; hintN = 0; play('move'); mineTxt = ''; hold = false; if (!redo) tell(''); turn() }
+  const undo = n => { gen++; demoing++; board.onTap = null; map = null; avoid = ''; best = null; clearTimeout(idle); E.cancel(); while (n-- && L.san.length) { c.undo(); H.pop(); L.san.pop() } for (const x of L.log || []) if (x.ply >= L.san.length) x.gone = 1; L.hints++; save(); $('.think', v) && ($('.think', v).hidden = true); board.badge(); board.set(c.fen(), { last: last() }); if (c.inCheck()) board.check(c.findPiece({ type: 'k', color: c.turn() })[0]); before = null; hintN = 0; play('move'); mineTxt = ''; hold = false; if (!redo) tell(''); turn() }
   const acts = {
     undo: () => over() || undo(two ? 1 : c.turn() === L.me ? 2 : 1), retry: () => { demoing++; redo = true; undo(1) }, keep: () => { demoing++; hold = false; board.badge(); board.arrows([]); mineTxt = ''; tell('', '', 'Seguimos. Los errores también enseñan.'); turn() },
     see: () => demo(c.fen(), bad.pv, 'Así te castiga', () => { board.badge(L.san.length && H.at(-1).to, bad.big ? 'blun' : 'mist', bad.big ? '??' : '?'); showBad() }),
     line: i => { const l = lines[+i]; if (!l?.pv) return; const fen = hold ? bad.prev : c.fen(), keepL = lines, txt = curr; demo(fen, l.pv, l.k === 'r' ? 'Por qué no' : 'La idea', () => hold ? showBad() : resume(keepL, txt)) },
+    // Vuelve a la decisión que lo causó todo y permite probar otra cosa
+    rewind: k => { const x = (L.log || []).filter(x => !x.gone && x.ply === +k).at(-1); if (!x || over()) return; demoing++; hold = false; bad = { san: x.san, pv: x.pv }; redo = true; undo(L.san.length - x.ply) },
     voice: (_, b) => { S.set.voice = !S.set.voice; save(); b.innerHTML = ic(S.set.voice ? 'vol' : 'mute'); b.setAttribute('aria-pressed', S.set.voice); S.set.voice ? speak('De acuerdo. Te lo voy contando.') : speak('') },
-    plan: async () => { if (over() || hold || c.turn() !== L.me) return; const g = gen, r = await ask1({ fen: c.fen(), multipv: 3 }); if (g !== gen || !r) return; const F = facts(c, L.me), seen = () => { L.hints++; $('.cand').innerHTML = r.lines.filter(l => W(r.lines[0]) - W(l) < 12).map((l, i) => `<div class="cd"><b>${es(sanOf(c.fen(), l.pv[0]))}</b><span>${(t => t[0].toUpperCase() + t.slice(1))(purpose(c.fen(), l.pv, es) || 'reforzar la posición')}</span></div>`).join('') }
-      sheet(`<h2>${verdict(W(r.lines[0]))}</h2><p class="lead1">${plan(c, L.me, r.lines.filter(l => W(r.lines[0]) - W(l) < 5).map(l => l.pv[0]))}</p><dl class="fx">${F.map(([k, t, s]) => `<div><dt>${k}</dt><dd class="${s > 0 ? 'up' : s < 0 ? 'dn' : ''}">${t}</dd></div>`).join('')}</dl><div class="cand">${btn('cand', 'Ver jugadas candidatas', 'wide')}</div>`, { cand: seen }) },
+    plan: async () => { if (over() || hold || c.turn() !== L.me) return; const g = gen, r = await ask1({ fen: c.fen(), multipv: 3 }); if (g !== gen || !r) return; const F = facts(c, L.me), seen = () => { L.hints++; $('.cand').innerHTML = r.lines.filter(l => W(r.lines[0]) - W(l) < 12).map((l, i) => `<div class="cd"><b>${nm(sanOf(c.fen(), l.pv[0]))}</b><span>${(t => t[0].toUpperCase() + t.slice(1))(purpose(c.fen(), l.pv, nm) || 'reforzar la posición')}</span></div>`).join('') }
+      sheet(`<h2>${verdict(W(r.lines[0]))}</h2><p class="lead1">${plan(c, L.me, r.lines.filter(l => W(r.lines[0]) - W(l) < 5).map(l => l.pv[0]))}</p><dl class="fx">${F.map(([k, t, s]) => `<div><dt>${k}</dt><dd class="${s > 0 ? 'up' : s < 0 ? 'dn' : ''}">${t}</dd></div>`).join('')}</dl><div class="cand">${btn('cand', 'Ver jugadas candidatas', 'wide')}</div>${(E0 => E0.length ? `<p class="lab">Decisiones que pesan</p>${E0.map(x => `<button class="li" data-a="rw:${x.ply}"><span class="g"><h3>${x.n}. ${cap(nm(x.san))}</h3><p>${cap(x.txt || '')}</p></span>${ic('undo', 'sml')}</button>`).join('')}` : '')((L.log || []).filter(x => !x.gone && x.drop >= 11).slice(-4))}`, { cand: seen, rw: k => { closeSheet(true); acts.rewind(k) } }) },
     more: () => sheet(`<p class="lab" style="margin-top:4px">Cómo te ayuda</p><div class="seg" style="margin-bottom:18px">${[['show', 'Con flechas'], ['ask', 'Con preguntas']].map(([k, n]) => `<button class="${S.set.guide === k ? 'on' : ''}" aria-pressed="${S.set.guide === k}" data-a="guide:${k}">${n}</button>`).join('')}</div><div class="stack">${btn('flip', 'Girar el tablero', 'wide', 'flip')}${btn('draw', 'Ofrecer tablas', 'wide', 'two')}${btn('resign', 'Rendirse', 'dan wide', 'flag')}</div>`, { guide: k => { S.set.guide = k; save(true); closeSheet(true); go('partida') }, flip: () => { closeSheet(); board.flip() }, draw: () => { closeSheet(); acts.draw() }, resign: () => acts.resign() }), flip: () => board.flip(),
-    hint: async () => { if (over() || hold || c.turn() !== L.me) return; if (show()) { if (lines.length) acts.line(0); else if (best) demo(c.fen(), best.pv, 'La idea', () => resume([], curr)); return } const g = gen, r = await (before || E.search({ fen: c.fen(), depth: 12, tag: 'coach', first: true })); if (g !== gen || !r) return; L.hints++; const a = r.best.slice(0, 2), b = r.best.slice(2, 4); board.clearSel(); E.cancel('threat'); board.arrows([]); gen++; before = Promise.resolve(r); const k = hintN = Math.min(3, hintN + 1); if (k === 1) tell(ask(c.fen(), r.best), '', 'Pista 1 de 3'); else if (k === 2) { board.extra([[a, 'hint']]); const y = c.get(a).type; tell(`Mira ${{ p: 'este peón', n: 'este caballo', b: 'este alfil', r: 'esta torre', q: 'tu dama', k: 'tu rey' }[y]}. ¿Adónde iría?`, '', 'Pista 2 de 3') } else { board.extra([]); board.arrows([[a, b, 'g']]); const w = purpose(c.fen(), r.lines[0].pv, es); tell(`<b>${es(sanOf(c.fen(), r.best))}</b>${w ? `, para ${w}` : ' es la más fuerte'}.`, '', 'Pista 3 de 3') } },
+    hint: async () => { if (over() || hold || c.turn() !== L.me) return; if (show()) { if (lines.length) acts.line(0); else if (best) demo(c.fen(), best.pv, 'La idea', () => resume([], curr)); return } const g = gen, r = await (before || E.search({ fen: c.fen(), depth: 12, tag: 'coach', first: true })); if (g !== gen || !r) return; L.hints++; const a = r.best.slice(0, 2), b = r.best.slice(2, 4); board.clearSel(); E.cancel('threat'); board.arrows([]); gen++; before = Promise.resolve(r); const k = hintN = Math.min(3, hintN + 1); if (k === 1) tell(ask(c.fen(), r.best), '', 'Pista 1 de 3'); else if (k === 2) { board.extra([[a, 'hint']]); const y = c.get(a).type; tell(`Mira ${{ p: 'este peón', n: 'este caballo', b: 'este alfil', r: 'esta torre', q: 'tu dama', k: 'tu rey' }[y]}. ¿Adónde iría?`, '', 'Pista 2 de 3') } else { board.extra([]); board.arrows([[a, b, 'g']]); const w = purpose(c.fen(), r.lines[0].pv, nm); tell(`<b>${nm(sanOf(c.fen(), r.best))}</b>${w ? `, para ${w}` : ' es la más fuerte'}.`, '', 'Pista 3 de 3') } },
     draw: async () => { if (over() || c.turn() !== L.me) return toast('Ofrece tablas en tu turno'); const g = gen, r = await E.search({ fen: c.fen(), depth: 12, tag: 'coach', first: true }); if (g !== gen || !r) return; const s = r.lines[0].val * (L.me === 'w' ? 1 : -1); if (L.san.length > 40 && s > -40 && s < 90 || s >= 300) finish('d', 'Tablas de acuerdo'); else msg(`${esc(B.name)} prefiere seguir jugando.`) },
     resign: () => over() ? go('jugar') : sheet(`<h2>¿Rendirte?</h2><p class="mut" style="margin:8px 0 20px">${two ? `Se rinden las ${c.turn() === 'w' ? 'blancas' : 'negras'}.` : 'Muchos rivales fallan cuando van ganando.'}</p><div class="stack">${btn('close', 'Seguir jugando', 'ink wide')}${btn('yes', 'Rendirme', 'dan wide')}</div>`, { yes: () => { closeSheet(true); finish((two ? c.turn() : L.me) === 'w' ? 'b' : 'w', 'Rendición') } }),
   }

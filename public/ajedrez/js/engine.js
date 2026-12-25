@@ -34,11 +34,17 @@ class Motor {
 }
 const fast = new Motor('Stockfish 10', ['stockfish.js', 'stockfish-wasm.txt'], 32), deep = new Motor('Stockfish 18', ['sf18.js', 'sf18-gz.txt'], 32)
 export const boot = () => fast.boot()
-export const canDeep = () => 'DecompressionStream' in self && !navigator.connection?.saveData && !deep.failed
+export const canDeep = () => 'DecompressionStream' in self && !navigator.connection?.saveData && (navigator.deviceMemory || 4) > 2 && !deep.failed
+export const hasDeep = () => !!deep.w
 export const bootDeep = () => canDeep() ? deep.boot() : Promise.resolve(false)
 const pickMotor = strong => strong && deep.w ? deep : fast
 export const nameOf = strong => pickMotor(strong).name
-export function search(o) { boot(); const m = pickMotor(o.strong); if (m.failed) return Promise.resolve(null); return new Promise(ok => m.add({ ...o, ok })) }
+// Memoria de lo ya calculado: volver a una posición es instantáneo
+const seen = new Map()
+export async function search(o) {
+  boot(); const m = pickMotor(o.strong); if (m.failed) return null; const k = [m.name, o.fen, o.depth, o.time, o.multipv, o.mate].join('|'), hit = seen.get(k); if (hit) { seen.delete(k); seen.set(k, hit); o.info?.(hit.lines); return hit }
+  const r = await new Promise(ok => m.add({ ...o, ok })); if (r && o.tag !== 'bot') { seen.set(k, r); if (seen.size > 400) seen.delete(seen.keys().next().value) } return r
+}
 export function cancel(tag) { fast.cancel(tag); deep.cancel(tag) }
 export const isDown = () => fast.failed
 

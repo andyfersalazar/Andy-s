@@ -1,6 +1,7 @@
 // Entrenador: lee la posición y la explica con hechos comprobables. El motor decide qué es bueno; aquí se dice por qué.
 import { Chess } from './vendor/chess.js'
-import { V, all, al, hanging, motif } from './ideas.js'
+import { V, all, al, hanging, motif, balance, haul } from './ideas.js'
+export { balance, haul }
 const UN = { p: 'el peón', n: 'el caballo', b: 'el alfil', r: 'la torre', q: 'la dama', k: 'el rey' }, TU = { p: 'tu peón', n: 'tu caballo', b: 'tu alfil', r: 'tu torre', q: 'tu dama', k: 'tu rey' }
 const opp = c => c === 'w' ? 'b' : 'w', uci = m => ({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] }), CEN = ['d4', 'e4', 'd5', 'e5'], cap = s => s[0].toUpperCase() + s.slice(1), file = s => s.charCodeAt(0) - 97
 const home = (p, r = p.color === 'w' ? '1' : '8') => 'nb'.includes(p.type) && p.square[1] === r && (p.type === 'n' ? 'bg' : 'cf').includes(p.square[0]), king = (c, k) => c.findPiece({ type: 'k', color: k })[0]
@@ -19,7 +20,7 @@ export function idea(fen, u, who = 'yo') {
   if (f && !(m.captured && /clavada|enfilada/.test(f.t) && c.attackers(m.to, e).length)) { if (f.t === 'mate' || f.t === 'pasillo') return 'dar mate'; if (f.t === 'promocion') return 'coronar el peón'; if (f.t === 'descubierta') return 'dar jaque a la descubierta'; if (f.t === 'colgada') return `ganar ${N[m.captured]} de ${m.to}, que está sin defensa`; return f.txt.replace(/^ataca/, 'atacar').replace(/^clava/, 'clavar') }
   if (/[kq]/.test(m.flags)) return 'poner el rey a salvo y activar la torre'
   const was = hanging(c0, me), now = hanging(c, me)
-  if (m.captured) return V[m.captured] > V[m.piece] ? `ganar material: ${N[m.captured]} vale más` : c.attackers(m.to, e).length ? `cambiar ${m.piece === m.captured ? (m.piece === 'q' ? 'las damas' : { p: 'peones', n: 'caballos', b: 'alfiles', r: 'torres' }[m.piece]) : `${UN[m.piece]} por ${UN[m.captured]}`}` : `capturar ${N[m.captured]} de ${m.to}`
+  if (m.captured) return V[m.captured] > V[m.piece] ? `ganar material: ${N[m.captured]} vale más` : c.attackers(m.to, e).some(a => c.get(a).type !== 'k' || !c.attackers(m.to, me).length) ? V[m.piece] > V[m.captured] + 1 ? `sacrificar ${UN[m.piece]} por ${UN[m.captured]}` : `cambiar ${m.piece === m.captured ? (m.piece === 'q' ? 'las damas' : { p: 'peones', n: 'caballos', b: 'alfiles', r: 'torres' }[m.piece]) : `${UN[m.piece]} por ${UN[m.captured]}`}` : `capturar ${N[m.captured]} de ${m.to}`
   if (was.some(p => p.square === m.from) && !now.some(p => p.square === m.to)) return `poner a salvo ${UN[m.piece]}`
   const saved = was.find(p => V[p.type] >= 1 && p.square !== m.from && !now.some(q => q.square === p.square)); if (saved) return `defender ${UN[saved.type]} de ${saved.square}`
   const safe = !now.some(p => p.square === m.to), hit = safe && all(c, e).filter(p => p.type !== 'k' && c.attackers(p.square, me).includes(m.to) && (V[p.type] > V[ty] || !c.attackers(p.square, e).length)).sort((a, b) => V[b.type] - V[a.type])[0]
@@ -148,3 +149,19 @@ export function say1(fen, u) {
   if (c.inCheck()) return 'Un jaque te da la iniciativa.'; if (/[kq]/.test(m.flags)) return 'Es buen momento para enrocar.'
   return { p: 'Un avance de peón mejora tu posición.', n: 'Tu caballo puede hacer más.', b: 'Tu alfil puede hacer más.', r: 'Dale trabajo a tu torre.', q: 'Tu dama tiene una casilla mejor.', k: 'Cuida la casilla de tu rey.' }[m.piece]
 }
+
+// ---- mirar atrás: qué cambió, qué cuesta y de dónde viene ----
+const PN = { N: 'caballo', B: 'alfil', R: 'torre', Q: 'dama', K: 'rey' }
+// La jugada en palabras: Nxe5+ → «caballo toma en e5 con jaque»
+export function inWords(san) {
+  const end = /#$/.test(san) ? ' y es mate' : /\+$/.test(san) ? ' con jaque' : ''; if (/^O-O/.test(san)) return (/^O-O-O/.test(san) ? 'enroque largo' : 'enroque corto') + end
+  const m = /^([NBRQK])?([a-h])?([1-8])?(x)?([a-h][1-8])(?:=([NBRQ]))?/.exec(san); if (!m) return san; const from = m[1] ? (m[2] || '') + (m[3] || '') : ''
+  return `${PN[m[1]] || 'peón'}${from ? ' de ' + from : ''} ${m[4] ? 'toma en' : 'a'} ${m[5]}${m[6] ? ' y corona ' + PN[m[6]] : ''}${end}`
+}
+// Mayúscula al empezar frase, también tras una etiqueta de negrita
+export const upper = t => t.replace(/(^|[.!?] )(<b>)?([a-záéíóúñ])/g, (_, a, b, c) => a + (b || '') + c.toUpperCase())
+const ST = [[75, 'ir ganando'], [58, 'estar mejor'], [42, 'estar igualado'], [25, 'estar peor'], [-1, 'ir perdiendo']], stOf = w => ST.findIndex(x => w > x[0])
+export function shift(w0, w1) { const a = stOf(w0), b = stOf(w1); return a !== b ? `Pasaste de ${ST[a][1]} a ${ST[b][1]}.` : w0 > 58 ? 'Tu ventaja se redujo.' : w0 < 42 ? 'La posición se puso más difícil.' : 'Cediste terreno.' }
+export const verdict2 = w => w > 93 ? 'Las blancas ganan' : w > 75 ? 'Clara ventaja blanca' : w > 58 ? 'Blancas algo mejor' : w >= 42 ? 'Igualdad' : w >= 25 ? 'Negras algo mejor' : w >= 7 ? 'Clara ventaja negra' : 'Las negras ganan'
+// La causa: tu error más reciente cuyo castigo previsto incluye justo la jugada que acaba de ocurrir
+export const cause = (errs, ply, u) => errs.filter(e => e.ply < ply && ply - e.ply <= 7 && e.pv?.[ply - e.ply - 1] === u).at(-1) || null
