@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { Avatar, Icon, Item, Seg, openSheet, closeSheet } from '../ui/kit';
+import { Avatar, Icon, Item, Seg, openSheet, closeSheet, centerIn } from '../ui/kit';
 import { go, route } from '../ui/router';
 import { ECO, RIVALS, rivalById } from '../rivals/rivals';
 import { live, playRival, startGame } from '../game/live';
@@ -22,7 +22,7 @@ export default function Jugar(): JSX.Element {
   if (!opt.value) opt.value = { rival: suggested(), coach: 'si', color: 'azar', clock: 'no' };
   useEffect(() => { if (r0.name === 'rival' && r0.arg) opt.value = { ...opt.value!, rival: r0.arg }; }, [r0.arg]);
   const o = opt.value, r = rivalById(o.rival), s = state.value, set = (x: Partial<typeof o>) => { opt.value = { ...opt.value!, ...x }; };
-  useEffect(() => { const e = rail.current?.querySelector<HTMLElement>('.on'); if (e) rail.current!.scrollTo({ left: e.offsetLeft - rail.current!.clientWidth / 2 + 33 }); }, [o.rival]);
+  useEffect(() => centerIn(rail.current), [o.rival]);
   const clock = CLOCKS.find(c => c[0] === o.clock)!, rec = s.rivals[r.id];
   const color = { b: 'Blancas', azar: 'Color al azar', n: 'Negras' }[o.color];
   const start = () => {

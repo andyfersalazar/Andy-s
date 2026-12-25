@@ -1,0 +1,5 @@
+[
+  { "rival": "Nico", "punto": "ataques desde lejos", "posiciones": 150, "conPuntoDebil": 38, "sinPuntoDebil": 25 },
+  { "rival": "Tomás", "punto": "saltos de caballo", "posiciones": 150, "conPuntoDebil": 23, "sinPuntoDebil": 3 },
+  { "rival": "Lucía", "punto": "jaques", "posiciones": 150, "conPuntoDebil": 23, "sinPuntoDebil": 5 }
+]

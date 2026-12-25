@@ -16,10 +16,22 @@ function inlineCss(): Plugin {
     },
   };
 }
+/** Quien ya tiene progreso ve el reto del día: su código se pide a la vez que el principal, no después. */
+function precarga(): Plugin {
+  return {
+    name: 'precarga-del-reto', enforce: 'post', apply: 'build',
+    generateBundle(_, b) {
+      const html = b['index.html'], d = Object.values(b).find(c => c.type === 'chunk' && c.name === 'daily');
+      if (!html || html.type !== 'asset' || !d || d.type !== 'chunk') return;
+      const entry = Object.values(b).find(c => c.type === 'chunk' && c.isEntry)?.fileName;
+      html.source = String(html.source).replace('%PRECARGA%', [d.fileName, ...d.imports].filter(f => f !== entry).map(f => './' + f).join(' '));
+    },
+  };
+}
 export default defineConfig({
   base: './',
   define: { __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
-  plugins: [motor(), inlineCss()],
+  plugins: [motor(), inlineCss(), precarga()],
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } } as never,
   worker: { format: 'es' },
   build: { target: 'es2022', cssCodeSplit: false, assetsInlineLimit: 0, modulePreload: { polyfill: false, resolveDependencies: (_f, d) => d.filter(x => !x.endsWith('.css')) }, chunkSizeWarningLimit: 900 },

@@ -70,3 +70,10 @@ test('360×640: el botón principal se ve sin desplazarse', async () => {
   }
   await done();
 });
+test('jugar: el rival elegido se ve entero en móvil y escritorio', async () => {
+  for (const [w, h] of [[360, 640], [1280, 800]]) for (const r of ['nico', 'tomas', 'mateo', 'sombra']) {
+    const { page, done } = await open({ w, h, hash: 'rival-' + r }); await page.waitForSelector('.riv .on'); await page.waitForTimeout(150);
+    const v = await page.evaluate(() => { const a = document.querySelector('.riv')!.getBoundingClientRect(), b = document.querySelector('.riv .on')!.getBoundingClientRect(); return b.left >= a.left && b.right <= a.right && b.left >= 0 && b.right <= innerWidth; });
+    assert.ok(v, `${r} a ${w} px`); await done();
+  }
+});

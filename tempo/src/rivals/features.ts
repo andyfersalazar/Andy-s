@@ -53,8 +53,8 @@ export function ladder(s: Searcher, maxDepth: number, ms?: number, margin: numbe
   return { moves, scores, lines };
 }
 
-/** Matriz de rasgos [jugada][rasgo]. `prev` es la última jugada propia. */
-export function features(p: Position, moves: Move[], scores: number[][], prev: Move): Float64Array[] {
+/** Matriz de rasgos [jugada][rasgo]. `prev` es la última jugada propia; `unseen`, las capturas rivales que no advierte. */
+export function features(p: Position, moves: Move[], scores: number[][], prev: Move, unseen: ((a: number, s: number) => boolean) | null = null): Float64Array[] {
   const us = p.turn, them = (us ^ 1) as Color, bd = p.board;
   const last = p.lastMove(), lastTo = last ? to(last) : -1, lastCap = p.lastCaptured();
   const open = p.phase >= 18 && p.full <= 14, end = p.phase <= 10;
@@ -68,7 +68,7 @@ export function features(p: Position, moves: Move[], scores: number[][], prev: M
     const s = p.list[us * 32 + i];
     if ((bd[s] & 7) === K) continue;
     let w = 0;
-    for (const a of p.attackers(s, them)) w = Math.max(w, see(p, a | (s << 7) | (1 << 17)) / 100);
+    for (const a of p.attackers(s, them)) if (!unseen?.(a, s)) w = Math.max(w, see(p, a | (s << 7) | (1 << 17)) / 100);
     if (w > 0) attackedNow.set(s, w);
   }
   p.unmakeNull();
@@ -87,7 +87,7 @@ export function features(p: Position, moves: Move[], scores: number[][], prev: M
     x[k++] = cap && sv < -0.6 ? 1 : 0;
     p.make(m);
     const chk = p.inCheck();
-    const back = hangingAfter(p, us, t);
+    const back = hangingAfter(p, t, unseen);
     x[k++] = chk ? 1 : 0;
     x[k++] = isCastle(m) ? 1 : 0;
     x[k++] = open && (pt === N || pt === B) && rankOf(f) === ownBack && rankOf(t) !== ownBack ? 1 : 0;
@@ -127,11 +127,10 @@ export function features(p: Position, moves: Move[], scores: number[][], prev: M
   });
 }
 
-function hangingAfter(p: Position, us: Color, t: number): { loss: number } {
+function hangingAfter(p: Position, t: number, unseen: ((a: number, s: number) => boolean) | null): { loss: number } {
   let loss = 0;
   if ((p.board[t] & 7) === K) return { loss };
-  for (const a of p.attackers(t, p.turn)) { const v = see(p, a | (t << 7) | (1 << 17)) / 100; if (v > loss) loss = v; }
-  void us;
+  for (const a of p.attackers(t, p.turn)) { if (unseen?.(a, t)) continue; const v = see(p, a | (t << 7) | (1 << 17)) / 100; if (v > loss) loss = v; }
   return { loss };
 }
 export { MG_VAL };

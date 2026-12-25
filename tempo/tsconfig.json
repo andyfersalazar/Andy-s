@@ -4,5 +4,6 @@
     "jsx": "react-jsx", "jsxImportSource": "preact", "strict": true, "noEmit": true, "skipLibCheck": true,
     "noUnusedLocals": true, "types": ["vite/client", "node"], "allowImportingTsExtensions": true, "resolveJsonModule": true
   },
-  "include": ["src", "tests/unit", "scripts", "vite.config.ts"]
+  "include": ["src", "tests", "scripts", "vite.config.ts"],
+  "exclude": ["scripts/research"]
 }

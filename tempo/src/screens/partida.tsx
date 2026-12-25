@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { play } from '../audio/wood';
 import { hush } from '../audio/voice';
-import { BoardBox, Avatar, Icon, Item, Seg, Top, cls, closeSheet, copyText, notify, openSheet } from '../ui/kit';
+import { BoardBox, Avatar, Icon, Item, Seg, Top, centerIn, cls, closeSheet, copyText, notify, openSheet } from '../ui/kit';
 import type { Arrow, Board, Mark } from '../ui/board';
 import { Position, START_FEN, from, sqName, to, toSan, type Color, type Move } from '../core/chess';
 import { cap, moveWords, balanceWords, costWords } from '../coach/words';
@@ -39,7 +39,7 @@ function Clock({ s, c }: { s: Session; c: Color }): JSX.Element | null {
 
 export function MoveList({ start, moves, view, set }: { start: string; moves: Move[]; view: number; set: (n: number) => void }): JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { const e = ref.current?.querySelector<HTMLElement>('.on'); if (e && ref.current) ref.current.scrollTo({ left: e.offsetLeft - ref.current.clientWidth / 2, behavior: 'smooth' }); }, [view, moves.length]);
+  useEffect(() => centerIn(ref.current, true), [view, moves.length]);
   const p = new Position(start), out: JSX.Element[] = [], b0 = p.turn;
   moves.forEach((m, i) => {
     if ((i + b0) % 2 === 0) out.push(<em key={'n' + i}>{p.full}.</em>);

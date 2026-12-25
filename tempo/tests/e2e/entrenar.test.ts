@@ -1,6 +1,6 @@
 /** Bienvenida, reto diario, camino, buscador, lecciones, aperturas, finales, maestras y editor. */
 import { test } from 'node:test';
-import { assert, choose, hop, open, setup, st, tap } from './lib';
+import { assert, choose, open, setup, st, tap } from './lib';
 import { LESSONS } from '../../src/data/lessons';
 import { Position, moveToUci, parseSan, uciToMove } from '../../src/core/chess';
 import { OPENINGS, lineOf } from '../../src/data/openings';

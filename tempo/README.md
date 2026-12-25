@@ -55,6 +55,8 @@ Ninguno juega al azar. Cada decisión combina tres cosas:
 
 Se comparó con usar Maia directamente. Maia imita mejor a una persona media de cada nivel, pero el modelo más pequeño ocupa 22 MB (más su intérprete), y no permite dar a cada rival un carácter y un punto débil que se puedan aprovechar. Por eso sirve para ajustar a los rivales y no se incluye en la aplicación.
 
+Los guiones de ese ajuste están en `scripts/research/` y necesitan dos paquetes que no se instalan por defecto: `npm i --no-save maia3-js onnxruntime-node`.
+
 ### Preparado para después
 
 - **Partidas en línea:** `Session` (`src/game/session.ts`) no sabe de dónde viene la jugada del rival; una partida remota sería otro modo que llama a `apply`. La partida por mensaje ya usa un formato compacto con suma de comprobación.

@@ -48,8 +48,8 @@ function hash(a: number, b: number): number {
   return (h >>> 0) / 2 ** 32;
 }
 
-/** Regalo a la vista: deja una pieza a merced de una captura cercana, sin compensación. */
-export function plainGift(p: Position, m: Move): number {
+/** Regalo a la vista: deja una pieza a merced de una captura cercana, sin compensación. Con `own`, solo mira la pieza que mueve. */
+export function plainGift(p: Position, m: Move, own = false): number {
   const got = isCapture(m) ? VAL[p.board[to(m)] & 7] || 1 : 0;
   let worst = 0;
   if (!p.make(m)) return 0;
@@ -57,7 +57,7 @@ export function plainGift(p: Position, m: Move): number {
     const buf: number[] = [], n = p.gen(buf, true);
     for (let i = 0; i < n; i++) {
       const c = buf[i], v = VAL[p.board[to(c)] & 7];
-      if (v < 3 || distance(from(c), to(c)) > 3) continue;
+      if (v < 3 || distance(from(c), to(c)) > 3 || (own && to(c) !== to(m))) continue;
       const g = see(p, c) / 100;
       if (g > worst && p.make(c)) { p.unmake(); worst = g; }
     }
@@ -66,21 +66,41 @@ export function plainGift(p: Position, m: Move): number {
   return Math.max(0, worst - got);
 }
 
+/** ¿La pieza `pt`, puesta en `t`, daría jaque directo al rey en `k`? */
+function givesCheck(bd: ArrayLike<number>, pt: number, f: number, t: number, k: number): boolean {
+  const df = fileOf(k) - fileOf(t), dr = rankOf(k) - rankOf(t), af = Math.abs(df), ar = Math.abs(dr);
+  if (pt === N) return af * ar === 2;
+  const diag = af === ar, line = !af || !ar;
+  if (pt < 3 || pt > 5 || (!diag && !line) || (pt === 3 && !diag) || (pt === 4 && !line)) return false;
+  const st = Math.sign(dr) * 16 + Math.sign(df);
+  for (let s = t + st; s !== k; s += st) if (s & 0x88 || (bd[s] && s !== f)) return false;
+  return true;
+}
+
+/** Lo que el rival `us` no ve por su punto débil: 0 si esa jugada no es de las suyas. */
+function weakMiss(p: Position, us: number, weak: Rival['weak'], f: number, t: number, cap: boolean): number {
+  const pt = p.board[f] & 7, uk = p.kings[us];
+  if (weak === 'lejos') return pt >= 3 && pt <= 5 && distance(f, t) >= 4 ? 0.9 : 0;
+  if (weak === 'caballos') return pt === N ? (cap ? 0.6 : 0.95) : 0;
+  if ((weak === 'jaques' || weak === 'reyAtacado') && uk >= 0 && pt !== K) {
+    const chk = givesCheck(p.board, pt, f, t, uk);
+    if (weak === 'jaques') return chk ? (cap ? 0.7 : 0.9) : distance(t, uk) <= 2 && !cap ? 0.6 : 0;
+    return !cap && (chk || distance(t, uk) <= 2) ? 0.3 : 0;
+  }
+  return 0;
+}
+
 /** Lo que el rival no ve, fijo durante toda la decisión. */
 function blindness(p: Position, mind: number, weak: Rival['weak'], seed: number): Searcher['blind'] {
   const base = clamp((1900 - mind) / 1550, 0, 1); // 1 a 350, 0 a 1900
   if (base <= 0 && !['jaques', 'reyAtacado'].includes(weak)) return null;
-  const us = p.turn, uk = p.kings[us], bd = p.board;
+  const us = p.turn, bd = p.board;
   return (m, mover) => {
     const f = from(m), t = to(m), pt = bd[f] & 7, d = distance(f, t), cap = isCapture(m);
     let miss = 0;
     if (pt >= 3 && pt <= 5 && d >= 4) miss = base * (cap ? 0.35 : 0.5) * (fileOf(f) !== fileOf(t) && rankOf(f) !== rankOf(t) ? 1.25 : 0.8);
     else if (!cap) miss = base * 0.4;
-    if (mover !== us) {
-      if (weak === 'lejos' && pt >= 3 && pt <= 5 && d >= 4) miss = 0.88;
-      if (weak === 'caballos' && pt === N) miss = Math.max(miss, cap ? 0.35 : 0.92);
-      if ((weak === 'jaques' || weak === 'reyAtacado') && uk >= 0 && pt !== K && distance(t, uk) <= 2 && !cap) miss = Math.max(miss, weak === 'jaques' ? 0.75 : 0.3);
-    }
+    if (mover !== us) miss = Math.max(miss, weakMiss(p, us, weak, f, t, cap));
     return miss > 0 && hash(seed, (m & 0x3fff) ^ (mover << 20)) < miss;
   };
 }
@@ -137,7 +157,10 @@ export function think(i: ThinkInput, s = new Searcher()): Thought {
   const { moves, scores } = ladder(s, depth, i.msLimit ?? 900, d => (d <= 3 ? 450 : 220));
   s.blind = null;
   const prev = i.moves.length >= 2 ? i.moves[i.moves.length - 2] : 0;
-  const X = features(p, moves, scores, prev), w = weightsFor(eff, r);
+  // El punto débil también tapa lo que se ve de un vistazo (pieza atacada, casilla vigilada), no solo el cálculo.
+  const seed = i.seed + i.moves.length * 31, us = p.turn, them = us ^ 1;
+  const unseen = (a: number, t: number): boolean => { const w = weakMiss(p, us, r.weak, a, t, true); return w > 0 && hash(seed, (a | (t << 7)) ^ (them << 20)) < w; };
+  const X = features(p, moves, scores, prev, unseen), w = weightsFor(eff, r);
   const logits = X.map(x => { let z = 0; for (let j = 0; j < NF; j++) z += w[j] * x[j]; return z; });
   let score = Math.max(...scores[scores.length - 1]);
 
@@ -188,10 +211,17 @@ export function think(i: ThinkInput, s = new Searcher()): Thought {
   // Y no regala piezas a la vista, salvo que las compense lo que él ve.
   if (eff < 2500) {
     const shallow = scores[Math.min(1, scores.length - 1)], bs = Math.max(...shallow);
-    const ok = cand.filter(c => !(plainGift(p, c.m) >= 1.8 && shallow[c.j] < bs - 120));
+    // Su punto débil le hace olvidar amenazas, pero no poner una pieza donde se la comen al lado: eso se mira sin puntos ciegos.
+    const placed = (m: Move): boolean => {
+      if (plainGift(p, m, true) < 1.8) return false;
+      p.make(m); s.pos = p; const v = -s.analyse({ depth: 1, margin: 0 })[0].score; p.unmake();
+      return v < bs - 120;
+    };
+    const gift = (c: { m: Move; j: number }): boolean => (plainGift(p, c.m) >= 1.8 && shallow[c.j] < bs - 120) || placed(c.m);
+    const ok = cand.filter(c => !gift(c));
     if (ok.length) cand = ok;
     else {
-      const safe = moves.map((m, j) => ({ m, j, p: pr[j] })).filter(c => plainGift(p, c.m) < 1.8 || shallow[c.j] >= bs - 120).sort((a, b) => b.p - a.p).slice(0, 3);
+      const safe = moves.map((m, j) => ({ m, j, p: pr[j] })).filter(c => !gift(c)).sort((a, b) => b.p - a.p).slice(0, 3);
       if (safe.length) cand = safe;
     }
   }

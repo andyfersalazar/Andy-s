@@ -8,6 +8,10 @@ import { serve } from './lib/serve.mjs';
 
 const { chromium } = playwright(), srv = await serve('dist'), out = {}, RUNS = 5;
 const NET = { offline: false, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8, latency: 150 };
+// El navegador no emula el coste de abrir la conexión (DNS, TCP, TLS): se añade una vez, tres idas y vueltas.
+const CONEXION = 450;
+// Lighthouse lo compensa de forma más dura: multiplica por 3,75 la latencia de cada petición.
+const NET_LH = { ...NET, latency: 150 * 3.75, downloadThroughput: NET.downloadThroughput * 0.9 };
 const med = a => [...a].sort((x, y) => x - y)[a.length >> 1], ms = x => Math.round(x);
 /** Partes a medir: carga, fluidez, entrenador. Sin argumentos, todas. */
 const only = process.argv.slice(2), want = x => !only.length || only.includes(x);
@@ -24,10 +28,10 @@ async function fresh(state) {
   }, state || null);
   return ctx;
 }
-async function load(ctx, slow = true) {
+async function load(ctx, slow = true, net = NET) {
   const p = await ctx.newPage(), c = await ctx.newCDPSession(p);
   await c.send('Network.enable');
-  if (slow) { await c.send('Network.emulateNetworkConditions', NET); await c.send('Emulation.setCPUThrottlingRate', { rate: 4 }); }
+  if (slow) { await c.send('Network.emulateNetworkConditions', net); await c.send('Emulation.setCPUThrottlingRate', { rate: 4 }); }
   await p.goto(srv.url, { waitUntil: 'commit' });
   await p.waitForFunction(() => window.__util && performance.getEntriesByName('first-contentful-paint').length, null, { timeout: 30000 });
   const r = await p.evaluate(() => ({ fcp: performance.getEntriesByName('first-contentful-paint')[0].startTime, util: window.__util }));
@@ -35,11 +39,13 @@ async function load(ctx, slow = true) {
 }
 
 // 1. Primera visita (persona nueva y persona con progreso pero sin caché) y siguientes aperturas.
-if (want('carga')) for (const [name, state] of [['nuevo', null], ['conProgreso', seed(true)]]) {
+if (want('carga')) for (const [name, state, net, extra] of [['nuevo', null, NET, 0], ['conProgreso', seed(true), NET, 0], ['nuevoConConexion', null, NET, CONEXION], ['conProgresoConConexion', seed(true), NET, CONEXION], ['nuevoLighthouse', null, NET_LH, 0], ['conProgresoLighthouse', seed(true), NET_LH, 0]]) {
+  srv.ctl.conexion = extra;
   const f = [], u = [];
-  for (let i = 0; i < RUNS; i++) { const ctx = await fresh(state), r = await load(ctx); f.push(r.fcp); u.push(r.util); await ctx.close(); }
+  for (let i = 0; i < RUNS; i++) { const ctx = await fresh(state), r = await load(ctx, true, net); f.push(r.fcp); u.push(r.util); await ctx.close(); }
   out[name] = { primeraSenal: ms(med(f)), primeraSenalPeor: ms(Math.max(...f)), utilizable: ms(med(u)), utilizablePeor: ms(Math.max(...u)) };
 }
+srv.ctl.conexion = 0;
 if (want('carga')) {
   const ctx = await fresh(seed(true)), a = await load(ctx, false);
   await a.p.evaluate(() => navigator.serviceWorker.ready); for (let i = 0; i < 100 && !(await a.p.evaluate(async () => !!navigator.serviceWorker.controller && !!(await caches.match('motor/stockfish-19-lite-single.wasm')))); i++) await a.p.waitForTimeout(200);
@@ -81,31 +87,42 @@ await browser.close();
 
 // 3. Consejo del entrenador con TODO el navegador (hilos y motores incluidos) limitado por el sistema.
 if (want('entrenador')) {
-  const cg = '/sys/fs/cgroup/tempo-medir'; let how = 'sin límite de CPU disponible';
+  const v2 = existsSync('/sys/fs/cgroup/cgroup.controllers'), cg = v2 ? '/sys/fs/cgroup/tempo-medir' : '/sys/fs/cgroup/cpu/tempo-medir', cuota = +(process.env.CUOTA ?? 25); let how = 'sin límite de CPU disponible';
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 360, height: 640 } }), p = await ctx.newPage();
   await p.addInitScript(() => { window.__tempoFast = true; localStorage.getItem('tempo:v1') || localStorage.setItem('tempo:v1', JSON.stringify({ v: 1, intro: true, elo: 600, pElo: 600 })); });
   await p.goto(srv.url + '#rival-nico'); await p.waitForSelector('.riv'); await p.click('text=Color al azar'); await p.click('[role=dialog] >> text=Blancas'); await p.waitForTimeout(300);
   await p.click('.btn:has-text("Jugar con")'); await p.waitForTimeout(2500);
   try {
-    // 35 % de un núcleo de servidor por hilo principal y motor equivale, con margen, a un móvil de gama media.
-    mkdirSync(cg, { recursive: true }); writeFileSync(cg + '/cpu.max', `${+(process.env.CUOTA ?? 50) * 1000} 100000`);
+    // El consejo lo calcula un solo hilo: un cuarto de núcleo equivale al «procesador 4 veces más lento» de las otras medidas.
+    if (!existsSync(cg)) mkdirSync(cg);
+    // Periodos de 10 ms para repartir el freno con suavidad.
+    if (v2) writeFileSync(cg + '/cpu.max', `${cuota * 100} 10000`); else { writeFileSync(cg + '/cpu.cfs_period_us', '10000'); writeFileSync(cg + '/cpu.cfs_quota_us', String(cuota * 100)); }
     const pids = readFileSync('/proc/self/task/' + process.pid + '/children', 'utf8').trim().split(' '), all = []; const walk = x => { all.push(x); try { for (const t of readFileSync(`/proc/${x}/task/${x}/children`, 'utf8').trim().split(' ').filter(Boolean)) walk(t); } catch { /* ya no existe */ } };
     pids.filter(Boolean).forEach(walk); for (const x of all) try { writeFileSync(cg + '/cgroup.procs', x); } catch { /* hilo terminado */ }
-    how = `navegador entero limitado al ${process.env.CUOTA ?? 50} % de un núcleo`;
+    how = `navegador entero limitado al ${cuota} % de un núcleo`;
   } catch (e) { how += ` (${e.code ?? e.message})`; }
   await p.evaluate(() => {
-    window.__t = []; let t0 = 0; const el = document.querySelector('.game');
-    new MutationObserver(() => { const wait = /Leyendo la posición/.test(el.textContent), ok = /Plan\./.test(el.textContent); if (wait && !t0) t0 = performance.now(); if (ok && t0) { window.__t.push(performance.now() - t0); t0 = 0; } }).observe(el, { childList: true, subtree: true, characterData: true });
+    window.__t = []; window.__t0 = 0; const el = document.querySelector('#main');
+    new MutationObserver(() => { const wait = /Leyendo la posición/.test(el.textContent), ok = /Plan\./.test(el.textContent); if (wait && !window.__t0) window.__t0 = performance.now(); if (ok && window.__t0) { window.__t.push(performance.now() - window.__t0); window.__t0 = 0; } }).observe(el, { childList: true, subtree: true, characterData: true });
   });
-  // Acepta siempre la recomendación (flecha verde) para jugar una partida normal.
-  for (let i = 0; i < 16; i++) {
-    try { await p.waitForSelector('.ar-buena', { timeout: i ? 9000 : 3000 }); } catch { if (i) break; }
-    const u = await p.evaluate(() => document.querySelector('.ar-buena')?.dataset.m ?? 'e2e4');
-    for (const s of [u.slice(0, 2), u.slice(2)]) await p.locator(`[data-s=${s}]`).click({ force: true });
-    await p.waitForTimeout(500);
+  // Acepta siempre la recomendación (flecha verde) en tres partidas contra rivales distintos: apertura, medio juego y final.
+  for (const rival of ['nico', 'lucia', 'mateo']) {
+    if (rival !== 'nico') { // El consejo pendiente de la partida que se abandona no cuenta para la siguiente.
+      await p.evaluate(r => { location.hash = '#rival-' + r; }, rival); await p.waitForSelector('.btn:has-text("Jugar con")'); await p.evaluate(() => { window.__t0 = 0; }); await p.waitForTimeout(300); await p.click('.btn:has-text("Jugar con")'); await p.waitForTimeout(400); const nueva = p.locator('[role=dialog] .btn'); if (await nueva.count()) await nueva.first().click(); }
+    for (let i = 0; i < 16; i++) {
+      try { await p.waitForSelector('.ar-buena', { timeout: i ? 9000 : 3000 }); } catch { if (i) break; }
+      const u = await p.evaluate(() => document.querySelector('.ar-buena')?.dataset.m ?? 'e2e4');
+      for (const s of [u.slice(0, 2), u.slice(2)]) await p.locator(`[data-s=${s}]`).click({ force: true });
+      await p.waitForTimeout(300);
+    }
   }
   const t = await p.evaluate(() => window.__t);
-  out.entrenador = { condiciones: how, consejos: t.length, mediana: ms(med(t)), peor: ms(Math.max(...t)) };
+  // Prueba de que el límite se aplicó: periodos en los que el sistema frenó al navegador y CPU consumida.
+  let freno = null;
+  try { const st = Object.fromEntries(readFileSync(cg + '/cpu.stat', 'utf8').trim().split('\n').map(l => l.split(' '))); freno = { periodos: +st.nr_periods, frenados: +st.nr_throttled }; } catch { /* sin datos */ }
+  // Sin prueba de freno no se afirma que lo hubo.
+  if (!freno?.frenados) how = 'SIN límite de CPU: el freno no actuó';
+  out.entrenador = { condiciones: how, freno, consejos: t.length, mediana: ms(med(t)), p95: ms([...t].sort((a, b) => a - b)[Math.floor(t.length * 0.95)]), peor: ms(Math.max(...t)), masDe1s: t.filter(x => x > 1000).length };
   await b.close();
   try { if (existsSync(cg)) rmdirSync(cg); } catch { /* lo limpia el sistema */ }
 }

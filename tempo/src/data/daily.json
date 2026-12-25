@@ -1,6 +1,4 @@
-[
-[
-["r3k2r/p3nppp/2pb4/1p1pq3/6Q1/2N1P3/PPPB1PPP/R4RK1 w kq - 1 16","e3e4 e5h2",360,"mate1"],
+[[["r3k2r/p3nppp/2pb4/1p1pq3/6Q1/2N1P3/PPPB1PPP/R4RK1 w kq - 1 16","e3e4 e5h2",360,"mate1"],
 ["r5k1/4Qpp1/5n1p/4N3/4q1P1/7P/3B1PB1/r2R1K1R w - - 1 29","d1a1 a8a1 d2c1 a1c1",530,"pasillo,mate2"],
 ["6k1/pp4pp/5p2/8/2rRn3/8/P1P2PPP/5K2 w - - 0 22","d4c4 e4d2 f1e2 d2c4",530,"horquilla,colgada,final"],
 ["6k1/p3npbp/2p1p1p1/2Pp4/Nr1P1B2/4PN2/n4PPP/R5K1 w - - 2 20","a1a2 b4b1 f3e1 b1e1",560,"pasillo,mate2"],
@@ -99,10 +97,8 @@
 ["3r2k1/5ppp/5q2/p1R5/Pp3N2/2n1P1P1/PQ3P1P/B2r1BK1 w - - 5 34","c5c3 b4c3 b2c3 d1a1",670,"colgada,descubierta"],
 ["rnb1k1nr/pppp1ppp/8/2b1p3/4P2q/P1NP4/1PP2PPP/R1BQKBNR w KQkq - 1 5","g1f3 h4f2",360,"mate1"],
 ["rnb3nr/pp2k1pp/4p3/6q1/1Q6/8/P3B1PP/5R1K b - - 3 17","e7d8 b4d6 b8d7 f1f8",710,"mate2"],
-["2b2rk1/1pqppp1p/1p3npb/8/1n6/8/1BPPPPPP/RN1QKBNR w K - 5 10","b2c1 b4c2 d1c2 c7c2",530,"horquilla,colgada"]
-],
-[
-["r4rk1/ppp3p1/3bq2p/1n1Np3/4P3/2PP3P/PP3PP1/R2Q1RK1 w - - 1 16","a2a4 c7c6 a4b5 c6d5",980,"colgada"],
+["2b2rk1/1pqppp1p/1p3npb/8/1n6/8/1BPPPPPP/RN1QKBNR w K - 5 10","b2c1 b4c2 d1c2 c7c2",530,"horquilla,colgada"]],
+[["r4rk1/ppp3p1/3bq2p/1n1Np3/4P3/2PP3P/PP3PP1/R2Q1RK1 w - - 1 16","a2a4 c7c6 a4b5 c6d5",980,"colgada"],
 ["2k4r/2p2p2/p1Q1P3/6p1/3r2P1/P2q2B1/1P4PP/R5K1 b - - 0 26","d4c4 c6a8",810,"mate1"],
 ["r2q1rk1/pppn1pbp/2np2p1/8/2Pp4/2N1PB1P/PP3PPB/R2Q1RK1 w - - 0 12","f3c6 d4c3 c6d7 c3b2 a1b1 d8d7",1030,"colgada"],
 ["8/8/6p1/5p2/8/R3pkPP/2r5/5K2 w - - 1 63","g3g4 c2c1",1100,"mate1"],
@@ -201,12 +197,9 @@
 ["r1bq1rk1/pp2npbp/2npp1p1/2p5/2B1PP2/2NPBN2/PPP3PP/R2Q1RK1 w - - 3 9","d1d2 d6d5 e4d5 e6d5 c3d5 e7d5",910,"colgada"],
 ["rnbqk2r/ppp2ppp/4pb2/4N3/3pP3/3P4/PPP2PPP/RN1QKB1R w KQkq - 0 7","d1h5 g7g6 h5h6 f6e5",950,"colgada"],
 ["r1b1k2N/pppp2pp/2n5/6q1/2B5/4bQ2/PPP2RPP/RN5K b q - 0 13","e3f2 f3f7 e8d8 f7f8",940,"doble,pasillo,mate2"],
-["r1bq1rk1/p1p2ppp/2pp4/8/2B1P1n1/2N1P3/PPP3PP/R2Q1RK1 w - - 1 11","d1f3 g4e5 f3e2 c8g4",1110,"horquilla"]
-],
-[
-["rn2kbnr/pp3ppp/8/3pNq2/2p1p3/2N1P3/PPPP1PPP/R1BQK2R w KQkq - 2 9","e5g4 h7h5",1500,"atrapada"],
+["r1bq1rk1/p1p2ppp/2pp4/8/2B1P1n1/2N1P3/PPP3PP/R2Q1RK1 w - - 1 11","d1f3 g4e5 f3e2 c8g4",1110,"horquilla"]],
+[["rn2kbnr/pp3ppp/8/3pNq2/2p1p3/2N1P3/PPPP1PPP/R1BQK2R w KQkq - 2 9","e5g4 h7h5",1500,"atrapada"],
 ["r5k1/1b1p2p1/p1q1p2r/1p2Bp2/8/1BPQ1P2/PP4PP/4R2K b - - 4 24","h6g6 d3f5 g6g2 h1g2",1900,"colgada,sacrificio"],
-["4r1k1/2pp1pbp/1pn1p1p1/r3P2P/q2P1P2/3KBN2/2PQB1P1/3R3R b - - 0 21","a4a3 d2c3 c6b4 d3d2 a3c3 d2c3 a5a3 c3d2",2600,"colgada"],
 ["rnb2rk1/ppp2ppp/8/8/2P1PB2/2N2NP1/PPq3P1/R4BKR b - - 2 11","b8a6 f4c1 f8d8 f3e1 c2c3 b2c3",2300,"atrapada,colgada"],
 ["2kr3r/ppp2pp1/2p2q1p/2b5/4P1b1/2NP1PP1/PPPQB2P/R3K2R b KQ - 6 12","g4f3 h1f1",1500,"clavada"],
 ["8/p5bk/1p2p1p1/3pP1qp/3P4/3B1R1P/PP3QPK/3r4 w - - 9 36","d3e2 d1d4",1500,"sacrificio"],
@@ -303,6 +296,4 @@
 ["2r1k3/p4R1Q/1p4p1/4q3/8/1Br4P/P5P1/R6K b - - 1 28","c3c1 f7f1 c1a1 b3a4 b6b5 a4b5",2300,"sacrificio"],
 ["8/8/8/8/8/5pk1/8/5K2 w - - 10 73","f1e1 g3g2",1500,"final"],
 ["8/5p2/1p6/p4k1P/Pp1p1P2/3P4/3K4/8 w - - 0 36","h5h6 f5g6",1500,"final"],
-["2k1q2r/R1p2ppp/1p6/3N4/4P2P/1r2KP2/1P6/7R w - - 0 25","e3d4 c7c5 d4c4 e8b5",1300,"mate2"]
-]
-]
+["2k1q2r/R1p2ppp/1p6/3N4/4P2P/1r2KP2/1P6/7R w - - 0 25","e3d4 c7c5 d4c4 e8b5",1300,"mate2"]]]

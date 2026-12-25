@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icono-180.png">
-<script>try{var s=JSON.parse(localStorage.getItem("tempo:v1")||"null"),t=s&&s.settings&&s.settings.theme;if(t=="oscuro"||t=="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.dataset.tema="dark"}catch(e){}</script>
+<script>try{var s=JSON.parse(localStorage.getItem("tempo:v1")||"null"),t=s&&s.settings&&s.settings.theme;if(t=="oscuro"||t=="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.dataset.tema="dark";if(s&&s.intro)"%PRECARGA%".split(" ").forEach(function(h){if(h[0]!="."||!h[1])return;var l=document.createElement("link");l.rel="modulepreload";l.href=h;document.head.appendChild(l)})}catch(e){}</script>
 <link rel="stylesheet" href="/src/styles/app.css">
 </head>
 <body>

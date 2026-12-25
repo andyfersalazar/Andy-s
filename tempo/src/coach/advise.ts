@@ -295,6 +295,7 @@ const isFem = (p: number): boolean => (p & 7) === R || (p & 7) === Q;
 
 /** Consejo completo para quien mueve. */
 export function advise(s: Searcher, start: string, moves: Move[], sf?: { pv: string[]; score: number }[], ms = 320): Advice | null {
+  const t0 = performance.now(), spent = (): number => performance.now() - t0;
   const p = new Position(start);
   let before: Position | null = null;
   moves.forEach((m, i) => { if (i === moves.length - 1) before = p.clone(); p.make(m); });
@@ -304,10 +305,11 @@ export function advise(s: Searcher, start: string, moves: Move[], sf?: { pv: str
   const shallow = new Map(quick.map(l => [l.move, l.score]));
   let scored: Scored[];
   if (sf?.length) scored = parseSf(p, sf);
-  else scored = s.analyse({ ms, margin: 160 }).map(l => ({ move: l.move, score: l.score, pv: l.pv }));
+  // En un teléfono lento la primera mirada ya se come tiempo: se descuenta para responder antes de un segundo.
+  else scored = s.analyse({ ms: Math.max(120, ms - spent() * 1.5), margin: 160 }).map(l => ({ move: l.move, score: l.score, pv: l.pv }));
   const best = scored[0], wb = winP(best.score);
   const good = scored.filter(l => wb - winP(l.score) <= 0.035 && !(isMate(best.score) && best.score > 0 && !isMate(l.score))).map(l => l.move);
-  const threat = findThreat(s, p, Math.min(120, ms * 0.3));
+  const threat = findThreat(s, p, spent() > 450 ? 50 : Math.min(120, ms * 0.3));
   const intent = before ? readIntent(before, moves[moves.length - 1], threat) : 'La partida empieza: el centro y el desarrollo mandan.';
 
   // Tentadora pero mala: atractiva a simple vista (captura, jaque, ataque) y claramente peor al calcular.
@@ -316,6 +318,7 @@ export function advise(s: Searcher, start: string, moves: Move[], sf?: { pv: str
   const cands = quick.filter(l => l.move !== best.move && !good.includes(l.move) && (isCapture(l.move) || attractive(p, l.move)))
     .sort((a, b) => appeal(p, b.move, b.score - bs) - appeal(p, a.move, a.score - bs)).slice(0, 3);
   for (const c of cands) {
+    if (spent() > 600) break;
     s.pos = p;
     p.make(c.move);
     const chk = p.outcome();

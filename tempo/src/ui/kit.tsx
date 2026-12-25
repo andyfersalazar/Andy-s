@@ -116,3 +116,11 @@ export async function copyText(t: string): Promise<boolean> {
 }
 /** Escapa a texto seguro y resalta casillas. */
 export const cls = (...a: (string | false | null | undefined)[]): string => a.filter(Boolean).join(' ');
+
+/** Centra el elemento elegido dentro de su fila desplazable, esté donde esté la fila en la página. */
+export function centerIn(row: HTMLElement | null, smooth = false): void {
+  const e = row?.querySelector<HTMLElement>('.on');
+  if (!row || !e) return;
+  const a = row.getBoundingClientRect(), b = e.getBoundingClientRect();
+  row.scrollTo({ left: row.scrollLeft + b.left - a.left - (a.width - b.width) / 2, behavior: smooth ? 'smooth' : 'auto' });
+}
