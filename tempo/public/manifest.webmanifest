@@ -1,0 +1,7 @@
+{
+  "name": "Tempo: juega y aprende ajedrez", "short_name": "Tempo", "lang": "es", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any",
+  "background_color": "#fbfcfa", "theme_color": "#fbfcfa", "categories": ["games", "education"],
+  "description": "Rivales humanos, un entrenador que explica el porqué y ejercicios a tu medida. Sin cuentas ni publicidad.",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }, { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }],
+  "shortcuts": [{ "name": "Jugar", "url": "./#jugar" }, { "name": "Reto del día", "url": "./#ejercicio-reto" }]
+}

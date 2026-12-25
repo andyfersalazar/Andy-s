@@ -1,0 +1,1 @@
+export const NAMES_R: Record<string, string> = { nilo: 'Nilo', lola: 'Lola', bruno: 'Bruno', carmen: 'Carmen', mateo: 'Mateo', ines: 'Inés', tomas: 'Tomás', valeria: 'Valeria', akira: 'Akira', vera: 'Vera', eco: 'Eco' }

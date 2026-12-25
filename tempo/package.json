@@ -1,0 +1,28 @@
+{
+  "name": "tempo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "description": "Tempo: jugar y aprender ajedrez en el móvil",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "build": "node tools/build-assets.ts && vite build && node tools/build-sw.ts",
+    "preview": "vite preview --port 4173",
+    "test": "node --test tests/unit/",
+    "e2e": "node --test --test-concurrency=3 tests/e2e/",
+    "measure": "node tools/measure.ts"
+  },
+  "dependencies": {
+    "preact": "^10.29.8"
+  },
+  "devDependencies": {
+    "@fontsource-variable/onest": "^6.0.0",
+    "@tabler/icons": "^3.62.0",
+    "@types/node": "^26.6.12",
+    "subset-font": "^2.10.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
