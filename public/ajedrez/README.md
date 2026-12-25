@@ -6,7 +6,11 @@ Aplicación web móvil para jugar y aprender ajedrez. JavaScript modular sin dep
 | --- | --- |
 | `js/fx.js` | Resortes, trayectorias, partículas, sonido sintetizado y vibración. Un único bucle de animación que se detiene en reposo |
 | `js/board.js` | Tablero: toque, arrastre con imán, teclado, premovimiento, coronación, marcas y flechas |
-| `js/engine.js` | Stockfish en un Web Worker, cola de búsquedas y niveles de fuerza |
+| `js/engine.js` | Stockfish 10 (rivales, arranque inmediato) y Stockfish 18 ligero (análisis), niveles de fuerza y estilos de juego |
+| `js/ideas.js` | Explica jugadas con hechos comprobables y les asigna un tema |
+| `js/path.js` | Camino por etapas y plan del día según los fallos |
+| `js/mail.js` | Partidas por mensaje: las jugadas viajan en el enlace, sin servidor |
+| `js/scenes.js` | Celebraciones a pantalla completa |
 | `js/play.js`, `review.js`, `train.js`, `learn.js`, `home.js` | Pantallas |
 | `js/data-*.js`, `data/` | Curso, aperturas, finales, partidas, ejercicios y piezas |
 | `sw.js` | Uso sin conexión |
@@ -17,6 +21,6 @@ Desarrollo: `python3 -m http.server -d public` y abrir `/ajedrez/`.
 
 ## Licencias
 
-Stockfish 10 y parte de los juegos de piezas son GPL, así que el conjunto se distribuye bajo GPL-3.0 (`engine/COPYING.txt`). chess.js, BSD-2. Código fuente del motor: https://github.com/niklasf/stockfish.js
+Stockfish 10 y parte de los juegos de piezas son GPL, así que el conjunto se distribuye bajo GPL-3.0 (`engine/COPYING.txt`). chess.js, BSD-2. Código fuente de los motores: https://github.com/niklasf/stockfish.js (10) y https://github.com/nmrugg/stockfish.js (18)
 
-Piezas, tomadas de lichess.org: Clásica, Marfil y Coral, Colin M. L. Burnett (GPLv2+; las dos últimas recoloreadas) · Mérida y Nogal, Armando Hernández Marroquín (GPLv2+; Nogal recoloreada) · Moderna, Maxime Chupin (GPLv3+) · Torneo, Alexis Luengas (Apache 2.0) · Fantasía y Celta, Maurizio Monge (MIT) · Bolsillo, RhosGFX (CC0) · Papel, Nikolay Anzarov (CC BY 4.0).
+Las piezas Tempo y Cobre son propias (`tools/ajedrez/piezas-tempo.mjs`). Las demás, tomadas de lichess.org: Clásica, Marfil y Coral, Colin M. L. Burnett (GPLv2+; las dos últimas recoloreadas) · Mérida y Nogal, Armando Hernández Marroquín (GPLv2+; Nogal recoloreada) · Moderna, Maxime Chupin (GPLv3+) · Torneo, Alexis Luengas (Apache 2.0) · Fantasía y Celta, Maurizio Monge (MIT) · Bolsillo, RhosGFX (CC0) · Papel, Nikolay Anzarov (CC BY 4.0).

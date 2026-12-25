@@ -1,8 +1,23 @@
 // Rivales, aperturas, finales y partidas históricas
+const B = (id, name, elo, pc, c, d, style, open, say) => ({ id, name, elo, pc, c, d, style, open, say: Object.fromEntries(['hi', 'cap', 'err', 'chk', 'win', 'lose'].map((k, i) => [k, say[i]])) })
+// style: gusto al elegir jugada (engine.js) · open: aperturas que juega · say: saludo, captura, tu error, jaque, gana, pierde
 export const BOTS = [
-  ['nilo', 'Nilo', 350, 'P', '#f2b84b', 'Acaba de aprender. Mueve con entusiasmo.'], ['abril', 'Abril', 600, 'P', '#f08a6c', 'Le encanta dar jaques, sirvan o no.'], ['bruno', 'Bruno', 850, 'N', '#5fb3a1', 'Salta con el caballo a todas partes.'], ['carla', 'Carla', 1100, 'N', '#6c8ff0', 'Desarrolla bien y espera tu descuido.'], ['dario', 'Darío', 1350, 'B', '#b07be0', 'Jugador de café: ataca primero.'],
-  ['elena', 'Elena', 1600, 'B', '#e06a8f', 'Sólida. No regala nada.'], ['fausto', 'Fausto', 1850, 'R', '#3f8f6b', 'Primera categoría de club.'], ['greta', 'Greta', 2100, 'R', '#3c6fae', 'Candidata a maestra.'], ['hugo', 'Hugo', 2450, 'Q', '#7a4b8f', 'Maestro internacional. Calcula hondo.'], ['tempo', 'Tempo', 3000, 'K', '#23272f', 'El motor sin freno. Nadie le gana.'],
-].map(([id, name, elo, pc, c, d]) => ({ id, name, elo, pc, c, d }))
+  B('nilo', 'Nilo', 350, 'P', '#f2b84b', 'Acaba de aprender y le fascina el caballo.', 'caballos', [], ['¡Hola! ¿Esta era la que salta?', '¡Me comí algo!', '¿Eso era gratis?', '¡Jaque! Creo.', '¿Gané? ¡Gané!', 'Uy. ¿Otra?']),
+  B('abril', 'Abril', 600, 'P', '#f08a6c', 'Da jaque siempre que puede, le convenga o no.', 'jaques', [], ['Aviso: me gustan los jaques.', 'Gracias por eso.', 'Oh, qué despiste.', '¡Jaque!', 'Tantos jaques, alguno era mate.', 'Se me acabaron los jaques.']),
+  B('bruno', 'Bruno', 850, 'N', '#5fb3a1', 'Cambia piezas a la mínima. Llega pronto al final.', 'cambios', ['italiana', 'escandinava'], ['Vamos a simplificar.', 'Cambio hecho.', 'Eso me lo llevo.', 'Jaque.', 'Los cambios me favorecían.', 'Cambié una de más.']),
+  B('carla', 'Carla', 1100, 'N', '#6c8ff0', 'Desarrolla todo y enroca antes de pelear.', 'desarrollo', ['italiana', 'espanola', 'caro', 'eslava'], ['Primero, todas las piezas fuera.', 'Con calma.', 'Esperaba ese descuido.', 'Jaque, y con desarrollo.', 'La paciencia funciona.', 'Buena partida. Tomaré nota.']),
+  B('dario', 'Darío', 1350, 'B', '#b07be0', 'Atacante de café. Va directo a tu rey.', 'ataque', ['escocesa', 'siciliana', 'india'], ['Tu rey y yo tenemos que hablar.', '¡Abriendo líneas!', 'Por ahí entro yo.', '¡Corre!', 'No hay defensa contra eso.', 'Quemé las naves. Valió la pena.']),
+  B('elena', 'Elena', 1600, 'B', '#e06a8f', 'Muralla. Cierra la posición y espera.', 'solido', ['londres', 'caro', 'eslava'], ['Tómate tu tiempo.', 'Era necesario.', 'Ahí está la grieta.', 'Jaque.', 'Se ganó sola, poco a poco.', 'Encontraste la puerta. Bien.']),
+  B('fausto', 'Fausto', 1850, 'R', '#3f8f6b', 'Clásico de club: centro, columnas y torres.', 'posicional', ['gambito', 'espanola', 'francesa', 'eslava'], ['Un placer. Relojes en marcha.', 'Correcto.', 'Eso en el club se paga.', 'Jaque.', 'Técnica, nada más.', 'Merecido. Le invito a otra.']),
+  B('greta', 'Greta', 2100, 'R', '#3c6fae', 'Candidata a maestra. Convierte cualquier ataque.', 'ataque', ['espanola', 'gambito', 'siciliana', 'india'], ['Veamos qué has preparado.', 'Calculado.', 'Gracias. Lo necesitaba.', 'Jaque.', 'Cayó en la jugada correcta.', 'Eso no lo vi. Enhorabuena.']),
+  B('hugo', 'Hugo', 2450, 'Q', '#7a4b8f', 'Maestro internacional. Aprieta sin prisa.', 'posicional', ['inglesa', 'gambito', 'espanola', 'siciliana', 'eslava'], ['Empecemos.', 'Sí.', 'Suficiente ventaja.', 'Jaque.', 'Buena resistencia.', 'Impresionante. De verdad.']),
+  B('tempo', 'Tempo', 3000, 'K', '#23272f', 'Stockfish 18 sin freno. Nadie le gana.', null, ['espanola', 'gambito', 'siciliana', 'eslava'], ['…', '…', 'Anotado.', 'Jaque.', 'Era inevitable.', 'Imposible. Revisa el reloj.']),
+]
+// El camino: cada etapa mezcla lecciones, práctica y un rival final
+export const STAGES = [
+  ['piezas', [], 'nilo'], ['reglas', [], 'abril'], ['mates', [['fin', 'dama'], ['fin', 'torre']], 'bruno'], ['tactica', [['prac', 'horquilla'], ['prac', 'mate2']], 'carla'], ['apertura', [['op', 'italiana'], ['op', 'caro']], 'dario'],
+  ['estrategia', [['op', 'londres'], ['mas', 'opera']], 'elena'], ['finales', [['fin', 'peon'], ['fin', 'lucena'], ['fin', 'philidor']], 'fausto'], ['maestro', [['mas', 'siglo'], ['prac', 'sacrificio'], ['fin', 'dp']], 'greta'], ['cima', [['mas', 'kasparov'], ['op', 'siciliana'], ['fin', 'calidad']], 'hugo'], ['cumbre', [['fin', 'alfiles'], ['mas', 'inmortal']], 'tempo'],
+]
 export const TIMES = [['0', 'Sin reloj'], ['180+2', '3 + 2'], ['300+0', '5 min'], ['600+0', '10 min'], ['900+10', '15 + 10']]
 
 // n: idea de cada jugada (índice de media jugada)

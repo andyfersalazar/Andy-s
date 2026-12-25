@@ -98,6 +98,15 @@ export class Board {
     this.mark(m.from, m.to); this.onSay?.(`${NAMES[m.piece]} ${m.from} a ${m.to}${victim ? ', captura ' + NAMES[m.captured] : ''}${m.promotion ? ', corona ' + NAMES[m.promotion] : ''}${mate ? ', jaque mate' : check ? ', jaque' : ''}`)
   }
   topple(color) { const s = kingOf(this.map, color), p = this.map.get(s); if (!p || reduced()) return; p.im.classList.add('tip'); p.o.go({ r: this.xy(s)[0] > 3 ? -82 : 82 }, TIP); this.toppled = p }
+  // Ola: las piezas saltan una tras otra desde una casilla
+  wave(s, f = 7) { if (reduced()) return; const [x, y] = this.xy(s || 'e4'); for (const [q, p] of this.map) { const [a, b] = this.xy(q); setTimeout(() => { if (p.e.isConnected && !p.cancel) { p.o.k.z = [260, 13]; p.o.d.z = f; p.o.to.z = 0; wake(p.o) } }, Math.hypot(a - x, b - y) * 48 / opts.speed) } }
+  king(c) { return kingOf(this.map, c) }
+  // Mate: foco sobre el rey, acercamiento, onda y caída
+  mateScene(color) {
+    const s = kingOf(this.map, color); if (!s) return; if (reduced()) return; const [x, y] = this.xy(s), X = (x + .5) * 12.5, Y = (y + .5) * 12.5, v = el('spot', this.root); v.style.setProperty('--x', X + '%'); v.style.setProperty('--y', Y + '%')
+    this.root.style.transformOrigin = `${X}% ${Y}%`; const z = this.root.animate([{ transform: 'none' }, { transform: 'scale(1.16)', offset: .32, easing: 'linear' }, { transform: 'scale(1.18)', offset: .74, easing: 'cubic-bezier(.5,0,.2,1)' }, { transform: 'none' }], { duration: 1900, easing: 'cubic-bezier(.2,.8,.2,1)' }); z.onfinish = () => { this.root.style.transformOrigin = ''; v.remove() }
+    setTimeout(() => { if (!this.root.isConnected) return; const w = this.place(el('shock', this.root), s); w.onanimationend = () => w.remove(); play('capture'); buzz([40, 30, 80]); this.topple(color) }, 620)
+  }
   celebrate() { this.fx.confetti([css('--accent'), css('--gold'), css('--bd'), css('--ink')]) }
 
   mark(a, b, kind = '') { this.last = a ? [a, b, kind] : null; this.ml.querySelectorAll('.lm').forEach(e => e.remove()); if (a) for (const s of new Set([a, b])) if (s) this.place(el('mk lm ' + kind, this.ml), s) }

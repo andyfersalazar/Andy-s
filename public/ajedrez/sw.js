@@ -1,5 +1,5 @@
 // Sin conexión: primero la red para el código, primero la caché para lo pesado
-const C = 'tempo-1', CORE = ['./', 'index.html', 'app.css', 'icono.svg', 'manifest.webmanifest', ...['main', 'ui', 'fx', 'store', 'board', 'engine', 'play', 'review', 'train', 'learn', 'home', 'data-juego', 'data-lecciones', 'vendor/chess'].map(f => `js/${f}.js`), 'data/ejercicios.json', 'data/piezas/moderna.json', 'engine/stockfish.js', 'engine/stockfish-wasm.txt']
+const C = 'tempo-2', CORE = ['./', 'index.html', 'app.css', 'icono.svg', 'manifest.webmanifest', ...['main', 'ui', 'fx', 'scenes', 'ideas', 'path', 'mail', 'store', 'board', 'engine', 'play', 'review', 'train', 'learn', 'home', 'data-juego', 'data-lecciones', 'vendor/chess'].map(f => `js/${f}.js`), 'data/ejercicios.json', 'data/piezas/tempo.json', 'engine/stockfish.js', 'engine/stockfish-wasm.txt']
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).then(() => self.skipWaiting())))
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('tempo-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', e => {

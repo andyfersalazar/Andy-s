@@ -1,28 +1,37 @@
 // Aprender: curso, aperturas, finales y partidas inmortales
 import { Chess } from './vendor/chess.js'
 import { Board } from './board.js'
-import { S, save, reward } from './store.js'
-import { register, go, back, $, ic, btn, ring, bar, stars, pc, sheet, closeSheet, say, layout, uci, count } from './ui.js'
+import { S, save, reward, due } from './store.js'
+import { register, go, back, $, ic, btn, bar, stars, pc, sheet, closeSheet, say, layout, uci, count } from './ui.js'
 import { play, buzz } from './fx.js'
 import * as E from './engine.js'
 import { UNITS, LESSONS } from './data-lecciones.js'
 import { OPENINGS, ENDGAMES, MASTERS } from './data-juego.js'
 import { solver, puzzles, THEMES } from './train.js'
 import { es } from './play.js'
+import { PATH, current, passed, skipped, nextNode, open as openNode } from './path.js'
 export const nextLesson = () => LESSONS.find(l => !S.les[l.id])
-const TAB = [['curso', 'Curso'], ['aperturas', 'Aperturas'], ['finales', 'Finales'], ['maestras', 'Maestras']]
+const TAB = [['curso', 'Camino'], ['practica', 'Práctica'], ['aperturas', 'Aperturas'], ['finales', 'Finales'], ['maestras', 'Maestras']]
+// Sendero de una etapa: nodos en zigzag unidos por una curva; el rival cierra al centro
+function trail(s, cur) {
+  const X = i => i === s.nodes.length - 1 ? 160 : i % 2 ? 224 : 96, Y = i => 44 + i * 92 + (i === s.nodes.length - 1 ? 18 : 0), sk = skipped(s), nx = s === cur && s.nodes.find(n => !n.done()); let d = ''
+  s.nodes.forEach((n, i) => { if (!i) return; const m = (Y(i) + Y(i - 1)) / 2; d += `<path class="${s.nodes[i - 1].done() && (n.done() || n === nx) ? 'on' : ''}" d="M${X(i - 1)} ${Y(i - 1)}C${X(i - 1)} ${m} ${X(i)} ${m} ${X(i)} ${Y(i)}"/>` })
+  const at = i => `left:${X(i)}px;top:${Y(i)}px`
+  return `<section class="stg" id="et-${s.id}"><header><h2>${s.name}</h2><p>${sk ? 'Convalidada por tu nivel' : passed(s) ? 'Superada' : s.d}</p></header><div class="trail" style="height:${Y(s.nodes.length - 1) + 96}px"><svg class="rd" viewBox="0 0 320 ${Y(s.nodes.length - 1) + 96}" aria-hidden="true">${d}</svg>${s.nodes.map((n, i) => { const L = X(i) > 160, B = n.k === 'boss', ok = n.done(); return `<button class="nd ${ok ? 'ok' : ''} ${n === nx ? 'now' : ''} ${B ? 'boss' : ''}" style="${at(i)}${B && !ok && n !== nx ? '' : B ? ';background:' + n.bot.c : ''}" data-a="${B ? 'boss' : n.k}:${n.id}" aria-label="${n.kind}: ${n.name}${ok ? ', hecho' : ''}">${ok && !B ? ic('check') : pc(n.pc)}${B && ok ? `<span class="cw">${ic('crown')}</span>` : ''}</button><span class="nl ${B ? 'b' : L ? 'l' : ''}" style="top:${Y(i) + (B ? 68 : 0)}px;left:${B ? 96 : L ? X(i) - 176 : X(i) + 48}px">${n.name}<small>${n.stars?.() ? stars(n.stars()) : n.kind}</small></span>` }).join('')}</div></section>`
+}
 
 register('aprender', (v, P) => {
   let tab = P.tab || S.set.learn || 'curso'
   const row = (a, p, h, d, r) => `<button class="li" data-a="${a}"><span class="tile">${pc(p)}</span><span class="g"><h3>${h}</h3><p>${d}</p></span>${r}</button>`
   const body = {
-    curso: () => { const nx = nextLesson(); return (nx ? `<button class="next" data-a="les:${nx.id}"><span class="tile" style="background:var(--accent)">${pc('w' + nx.unit.pc)}</span><span class="g"><h3>${nx.name}</h3><p>${Object.keys(S.les).length ? 'Siguiente lección' : 'Empieza aquí'} · ${nx.unit.name}</p></span>${ic('play')}</button>` : '') + `<div style="margin-top:10px">${UNITS.map(u => { const d = u.L.filter(l => S.les[l.id]).length; return `<details class="unit" ${nx?.unit === u ? 'open' : ''}><summary><span class="rg ${d ? '' : 'z'}" style="--v:${d / u.L.length}">${ring(d / u.L.length).match(/<svg.*svg>/s)[0]}<span>${pc('w' + u.pc)}</span></span><span class="g"><h3>${u.name}</h3><p>${u.d}</p></span>${ic('next', 'chev')}</summary><div class="ls">${u.L.map(l => `<button class="li ${l === nx ? 'now' : ''}" data-a="les:${l.id}"><span class="g">${l.name}</span>${S.les[l.id] ? stars(S.les[l.id]) : ''}</button>`).join('')}</div></details>` }).join('')}</div>` },
+    curso: () => { const c = current(); return PATH.map(s => trail(s, c)).join('') },
+    practica: () => { const r = due().length; return `<div class="modes"><button class="mode" data-a="tac:rated">${ic('target')}<h3>A tu nivel</h3><p>Puntuada: ${S.puz.r}</p></button><button class="mode" data-a="tac:srs" ${r ? '' : 'disabled style="opacity:.55"'}>${ic('repeat')}<h3>Repaso</h3><p>${r ? `${r} ${r === 1 ? 'pendiente' : 'pendientes'}` : 'Tus fallos volverán aquí'}</p></button><button class="mode" data-a="tac:rush">${ic('bolt')}<h3>Contrarreloj</h3><p>${S.puz.rush ? 'Récord: ' + S.puz.rush : '3 minutos, 3 vidas'}</p></button><button class="mode" data-a="tac:test">${ic('chart')}<h3>Prueba de nivel</h3><p>${S.set.tested ? 'Repetir' : '8 ejercicios'}</p></button></div><div class="sec"><h2>Por tema</h2></div><div class="chips wrap">${Object.entries(THEMES).map(([k, n]) => `<button class="chip" data-a="th:${k}">${n}</button>`).join('')}</div>` },
     aperturas: () => `<p class="mut">Aprende las ideas de cada línea y después repítela de memoria.</p>${['w', 'b'].map(s => `<div class="sec"><h2>Con ${s === 'w' ? 'blancas' : 'negras'}</h2></div>${OPENINGS.filter(o => o.side === s).map(o => row('op:' + o.id, s + 'P', o.name, o.d, stars(S.op[o.id] || 0))).join('')}`).join('')}`,
     finales: () => `<p class="mut">El motor defiende al máximo. Demuestra la técnica.</p>${[1, 2, 3].map(n => `<div class="sec"><h2>${['', 'Imprescindibles', 'Intermedios', 'Avanzados'][n]}</h2></div>${ENDGAMES.filter(e => e.lv === n).map(e => row('fin:' + e.id, 'w' + ({ torre: 'R', peon: 'P', lucena: 'R', philidor: 'R', alfiles: 'B', peones: 'P', calidad: 'R' }[e.id] || 'Q'), e.name, `${e.goal === 'win' ? 'Gana' : 'Haz tablas'}. ${e.d}`, S.eg[e.id] ? ic('check') : ic('next'))).join('')}`).join('')}`,
     maestras: () => `<p class="mut">Ponte en el lugar del genio: adivina cada jugada del ganador.</p>${MASTERS.map(m => row('mas:' + m.id, m.side + 'K', m.name, `${m.who}. ${m.y}`, S.mas[m.id] != null ? `<b class="num">${S.mas[m.id]} %</b>` : ic('next'))).join('')}`,
   }
-  const draw = () => { v.innerHTML = `<div><div class="top"><h1>Aprender</h1></div><div class="seg" style="margin-bottom:20px">${TAB.map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}" data-a="tab:${k}">${n}</button>`).join('')}</div><div class="in-u">${body[tab]()}</div></div>` }
-  draw(); return { acts: { tab: t => { tab = S.set.learn = t; P.tab = null; save(); draw() }, les: id => go('leccion', { id }), op: id => go('linea', { id }), fin: id => go('final', { id }), mas: id => go('maestra', { id }) } }
+  const draw = () => { v.innerHTML = `<div><div class="top"><h1>Aprender</h1></div><div class="chips" style="margin-bottom:18px">${TAB.map(([k, n]) => `<button class="chip ${k === tab ? 'on' : ''}" aria-pressed="${k === tab}" data-a="tab:${k}">${n}</button>`).join('')}</div><div class="in-u">${body[tab]()}</div></div>`; const n = $('.nd.now', v); if (n) v.scrollTop = Math.max(0, n.getBoundingClientRect().top - v.getBoundingClientRect().top - v.clientHeight * .42) }
+  draw(); return { acts: { tab: t => { tab = S.set.learn = t; P.tab = null; save(); draw() }, tac: m => go('tactica', { mode: m }), th: t => go('tactica', { mode: 'theme', theme: t }), prac: t => go(...openNode({ k: 'prac', id: t })), boss: id => go('jugar', { rival: id }), les: id => go('leccion', { id }), op: id => go('linea', { id }), fin: id => go('final', { id }), mas: id => go('maestra', { id }) } }
 })
 
 // Partida corta contra el motor con un objetivo. cb(ok, motivo)
@@ -52,7 +61,7 @@ register('leccion', (v, P) => {
     b.extra(s.hl || []); b.arrows(s.ar || []); b.setMoves(null)
     if (s.stars) return starsStep(s)
     if (s.q) return foot(`<div class="opts">${s.q.map((q, k) => btn('ans:' + k, q)).join('')}</div>`)
-    if (s.play) { let d; const start = () => { b.set(s.fen); d = sv = duel(b, s.fen, { goal: 'mate', max: s.max }, (ok, m) => { sv.kill(); if (ok) { b.celebrate(); good(`${m}.`) } else { no(`${m}. Inténtalo de nuevo.`); setTimeout(() => alive && steps[i] === s && start(), 1100) } }); foot(`<div class="acts"><button class="act" data-a="undo">${ic('undo')}Deshacer</button><button class="act" data-a="hint">${ic('hint')}Pista</button></div>`) }; return start() }
+    if (s.play) { let d; const start = () => { b.set(s.fen); d = sv = duel(b, s.fen, { goal: 'mate', max: s.max }, (ok, m) => { sv.kill(); if (ok) { b.wave(); good(`${m}.`) } else { no(`${m}. Inténtalo de nuevo.`); setTimeout(() => alive && steps[i] === s && start(), 1100) } }); foot(`<div class="acts"><button class="act" data-a="undo">${ic('undo')}Deshacer</button><button class="act" data-a="hint">${ic('hint')}Pista</button></div>`) }; return start() }
     help()
     if (s.s) { sv = solver(b, { f: s.fen, s: s.s }, { right: k => k < s.s.split(' ').length && foot('<div class="fb"><p class="mut">Bien. Sigue.</p></div>'), wrong: (m, n) => { no('No es esa. Prueba otra vez.'); if (n > 1) setTimeout(() => sv?.hint(2), 800) }, done: () => good(s.ok) }); return }
     const c = new Chess(s.fen), me = c.turn(); b.onMove = (mv, dragged) => { const u = mv.from + mv.to + (mv.promotion || ''), m = c.move(mv), ok = s.do.includes(u); b.play(m, { dragged, check: c.inCheck(), mate: c.isCheckmate() }); b.setMoves(null); if (ok) { b.badge(m.to, 'good', '✓'); return good(s.ok) } b.badge(m.to, 'bad', '✕'); no('Prueba otra vez.'); c.undo(); setTimeout(() => { if (!alive || steps[i] !== s) return; b.badge(); b.set(s.fen); b.extra(s.hl || []); b.setMoves(c, me); if (tries > 1) b.arrows([[s.do[0].slice(0, 2), s.do[0].slice(2, 4)]]); help() }, 700) }
@@ -66,8 +75,8 @@ register('leccion', (v, P) => {
     }; b.setMoves(c, 'w')
   }
   function fin() {
-    const n = miss === 0 ? 3 : miss <= 2 ? 2 : 1, old = S.les[l.id] || 0; S.les[l.id] = Math.max(old, n); const x = old ? 8 : 20 + n * 5; play('win'); b.celebrate(); const nx = nextLesson()
-    sheet(`<div class="big">${stars(n)}<h2>${n === 3 ? 'Perfecta' : 'Lección completa'}</h2><p class="mut">${l.name} · +${x} XP</p></div><div class="stack">${nx ? btn('more', `Siguiente: ${nx.name}`, 'pri wide') : ''}${n < 3 ? btn('redo', 'Repetir para mejorar', 'wide', 'repeat') : ''}${btn('exit', 'Volver al curso', 'wide')}</div>`, { more: () => go('leccion', { id: nx.id }), redo: () => go('leccion', { id: l.id }), exit: () => go('aprender') }, { lock: true }); reward(x, 'l')
+    const n = miss === 0 ? 3 : miss <= 2 ? 2 : 1, old = S.les[l.id] || 0; S.les[l.id] = Math.max(old, n); const x = old ? 8 : 20 + n * 5; play('win'); b.wave(); const nx = nextNode()
+    sheet(`<div class="big">${stars(n)}<h2>${n === 3 ? 'Perfecta' : 'Lección completa'}</h2><p class="mut">${l.name} · +${x} XP</p></div><div class="stack">${nx ? btn('more', `Siguiente: ${nx.name}`, 'pri wide') : ''}${n < 3 ? btn('redo', 'Repetir para mejorar', 'wide', 'repeat') : ''}${btn('exit', 'Volver al camino', 'wide')}</div>`, { more: () => nx.k === 'boss' ? go('jugar', { rival: nx.id }) : go(...openNode(nx)), redo: () => go('leccion', { id: l.id }), exit: () => go('aprender') }, { lock: true }); reward(x, 'l')
   }
   (async () => { const Z = l.steps.some(s => s.theme) ? await puzzles().catch(() => []) : []; if (!alive) return; const top = Math.max(1000, S.puz.r + 150); for (const s of l.steps) { if (!s.theme) { steps.push(s); continue } const L = Z.filter(p => p.t.includes(s.theme) && p.r <= top), G = L.length >= s.n ? L : Z.filter(p => p.t.includes(s.theme)); for (let k = 0; k < s.n && G.length; k++) { const j = Math.min(G.length - 1, Math.floor((k + Math.random()) / s.n * Math.min(G.length, 40))); const p = G.splice(j, 1)[0]; steps.push({ t: s.t, fen: p.f, s: p.s, ok: THEMES[s.theme] + '. Muy bien.' }) } } next() })()
   return { acts: { next, hint: () => { miss += tries ? 0 : 1; tries++; sv?.hint?.(2) }, undo: () => sv?.undo?.(), ans: (k, e) => { const s = steps[i]; if (e.parentNode.querySelector('.ok')) return; if (+k === s.a) { e.classList.add('ok'); setTimeout(() => good(s.ok), 380) } else { e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); miss++; play('bad'); buzz(30) } } }, leave() { alive = false; sv?.kill?.() } }
@@ -87,7 +96,7 @@ register('linea', (v, P) => {
     if (ok) { if (quiz) { b.badge(m.to, 'good', '✓'); setTimeout(() => b.badge(), 420); text(o.n[i]) } return turn() }
     miss++; play('bad'); buzz([30, 40, 30]); b.badge(m.to, 'bad', '✕'); c.undo(); text(quiz ? `Aquí no. ${o.n[i]}` : 'Sigue la flecha para aprender la idea.'); setTimeout(() => { if (!alive) return; b.badge(); b.set(c.fen()); b.setMoves(c, o.side); const x = new Chess(c.fen()).move(M[i]); b.arrows([[x.from, x.to]]) }, 700)
   }
-  function fin() { const lv = quiz ? (miss ? 2 : 3) : 1, old = S.op[o.id] || 0; S.op[o.id] = Math.max(old, lv); play('win'); b.celebrate(); const x = lv > old ? 12 + lv * 4 : 5; text(quiz ? (miss ? `Línea completa con ${miss} ${miss === 1 ? 'fallo' : 'fallos'}.` : 'Sin un solo fallo.') : 'Línea aprendida. Ahora repítela de memoria.'); $('.foot', v).innerHTML = `<div class="stack">${!quiz || miss ? btn('quiz', 'Hacerla de memoria', 'pri wide') : btn('vs', 'Jugar desde aquí', 'pri wide')}${btn('learn', 'Repasar las ideas', 'wide')}</div>`; reward(x, 'l') }
+  function fin() { const lv = quiz ? (miss ? 2 : 3) : 1, old = S.op[o.id] || 0; S.op[o.id] = Math.max(old, lv); play('win'); b.wave(); const x = lv > old ? 12 + lv * 4 : 5; text(quiz ? (miss ? `Línea completa con ${miss} ${miss === 1 ? 'fallo' : 'fallos'}.` : 'Sin un solo fallo.') : 'Línea aprendida. Ahora repítela de memoria.'); $('.foot', v).innerHTML = `<div class="stack">${!quiz || miss ? btn('quiz', 'Hacerla de memoria', 'pri wide') : btn('vs', 'Jugar desde aquí', 'pri wide')}${btn('learn', 'Repasar las ideas', 'wide')}</div>`; reward(x, 'l') }
   turn()
   return { acts: { quiz: () => go('linea', { id: o.id, quiz: true }), learn: () => go('linea', { id: o.id, quiz: false }), vs: () => go('final', { free: c.fen(), side: o.side }) }, leave() { alive = false } }
 })
@@ -98,7 +107,7 @@ register('final', (v, P) => {
   const w = e.fen.split(' ')[1] === 'w', b = new Board($('.bw', v), { white: w, coords: S.set.coords, onSay: say }), foot = h => $('.foot', v).innerHTML = h
   function start() {
     b.set(e.fen); used = 0; $('.nm', v).textContent = 0; foot(`<div class="acts"><button class="act" data-a="undo">${ic('undo')}Deshacer</button><button class="act" data-a="hint">${ic('hint')}Pista</button><button class="act" data-a="start">${ic('repeat')}Reiniciar</button><button class="act" data-a="flip">${ic('flip')}Girar</button></div>`); d?.kill()
-    d = duel(b, e.fen, { goal: e.goal === 'draw' ? 'draw' : e.goal === 'free' ? 'free' : 'mate', max: 80 }, (ok, m) => { d.kill(); b.setMoves(null); if (ok) { b.celebrate(); play('win'); buzz([20, 40, 60]) } else play('lose'); $('.lesson', v).innerHTML = `<p>${ok ? (e.goal === 'draw' ? 'Tablas conseguidas' : 'Lo lograste') : e.goal === 'win' ? 'No esta vez' : 'Fin'}. ${m}.</p>`; if (ok && e.id) { const f = !S.eg[e.id]; S.eg[e.id] = 1; reward(f ? 35 : 10, 'l') } foot(btn('start', ok ? 'Otra vez' : 'Reintentar', 'pri wide', 'repeat')) }, n => $('.nm', v).textContent = n)
+    d = duel(b, e.fen, { goal: e.goal === 'draw' ? 'draw' : e.goal === 'free' ? 'free' : 'mate', max: 80 }, (ok, m) => { d.kill(); b.setMoves(null); if (ok) { b.wave(); play('win'); buzz([20, 40, 60]) } else play('lose'); $('.lesson', v).innerHTML = `<p>${ok ? (e.goal === 'draw' ? 'Tablas conseguidas' : 'Lo lograste') : e.goal === 'win' ? 'No esta vez' : 'Fin'}. ${m}.</p>`; if (ok && e.id) { const f = !S.eg[e.id]; S.eg[e.id] = 1; reward(f ? 35 : 10, 'l') } foot(btn('start', ok ? 'Otra vez' : 'Reintentar', 'pri wide', 'repeat')) }, n => $('.nm', v).textContent = n)
   }
   start(); return { acts: { start: () => { $('.lesson', v).innerHTML = `<p>${e.d}</p>`; start() }, undo: () => d.undo(), hint: () => d.hint(), flip: () => b.flip() }, leave: () => d?.kill() }
 })
@@ -116,7 +125,7 @@ register('maestra', (v, P) => {
     if (ok) { score([1, .5, .2][tries] ?? 0); b.badge(m.to, 'good', '✓'); setTimeout(() => alive && b.badge(), 500); play('good'); text(tries ? `Sí: <b>${es(m.san)}</b>.` : `<b>${es(m.san)}</b>. Como el maestro.`); mv(); if (c.isCheckmate()) return fin(); return turn() }
     c.undo(); tries++; play('deny'); b.badge(m.to, 'inac', '…'); text(tries > 2 ? 'Mira la flecha.' : 'Jugable, pero el maestro vio otra cosa.'); setTimeout(() => { if (!alive) return; b.badge(); b.set(c.fen()); b.setMoves(c, g.side); if (tries > 1) b.extra([[new Chess(c.fen()).move(M[i]).from, 'hint']]); if (tries > 2) act.hint() }, 600)
   }
-  function fin() { const p = Math.round(pts / Math.max(1, tot) * 100), old = S.mas[g.id]; S.mas[g.id] = Math.max(old || 0, p); play('win'); b.celebrate(); text(`Acertaste el ${p} % como ${g.side === 'w' ? g.who.split(' – ')[0] : g.who.split(' – ')[1]}.`); $('.foot', v).innerHTML = `<div class="stack">${btn('rev', 'Analizar la partida', 'pri wide', 'chart')}${btn('again', 'Repetir', 'wide', 'repeat')}</div>`; reward(old == null ? 40 : 12, 'l') }
+  function fin() { const p = Math.round(pts / Math.max(1, tot) * 100), old = S.mas[g.id]; S.mas[g.id] = Math.max(old || 0, p); play('win'); b.wave(); text(`Acertaste el ${p} % como ${g.side === 'w' ? g.who.split(' – ')[0] : g.who.split(' – ')[1]}.`); $('.foot', v).innerHTML = `<div class="stack">${btn('rev', 'Analizar la partida', 'pri wide', 'chart')}${btn('again', 'Repetir', 'wide', 'repeat')}</div>`; reward(old == null ? 40 : 12, 'l') }
   const act = { hint: () => { if (c.turn() !== g.side) return; tries = Math.max(tries, 2); const m = new Chess(c.fen()).move(M[c.history().length]); b.arrows([[m.from, m.to]]) }, skip: () => { if (c.turn() !== g.side || c.history().length >= M.length) return; score(0); const m = c.move(M[c.history().length]); b.setMoves(null); b.play(m, { check: c.inCheck(), mate: c.isCheckmate() }); text(`<b>${es(m.san)}</b>.`); mv(); turn() }, flip: () => b.flip(), rev: () => go('revision', { san: M }), again: () => go('maestra', { id: g.id }) }
   turn(); return { acts: act, leave() { alive = false } }
 })
