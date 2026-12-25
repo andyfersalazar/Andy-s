@@ -49,5 +49,13 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) process.e
     await go('hoy'); await a('rush'); await w(900); for (let i = 0; i < 4; i++) { await solve(); await w(700) } await shot('rush'); const n = await p.locator('.rs').textContent(); ok(+n === 4, 'contrarreloj ' + n)
     await go('estilo'); await a('set:theme:dark'); await a('mix:salon'); await w(700); await shot('dark'); await go('jugar'); await shot('dark2'); await a('start'); await w(900); await shot('dark3'); await go('hoy'); await shot('dark4')
   }
+  if (!PART || PART == 5) { // premovimiento, coronación, final, dos jugadores, PGN, progreso, reloj
+    await go('jugar'); await a('bot:tempo'); await a('set:mode:rated'); await a('set:time:180+2'); await a('start'); await w(700); await mv('a2a3'); await w(500); await mv('b2b3'); ok(await p.locator('.pm').count() === 2 || (await st()).live.san.length >= 2, 'premovimiento marcado'); await w(2500); const L = (await st()).live; ok(L.san[2] === 'b3', 'premovimiento jugado: ' + L.san.join(' ')); ok(L.clk.w < 182100 && L.clk.w > 170000, 'reloj ' + Math.round(L.clk.w)); await shot('premove')
+    await a('resign'); await a('yes'); await w(1500); ok(!(await st()).live, 'rendición'); await p.locator('.sheet [data-a=exit]').click(); await w(300)
+    await a('two'); await w(700); for (const m of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) { await mv(m); await w(420) } await w(2300); ok(/Ganan negras/.test(await p.locator('.sheet').textContent()), 'dos jugadores, mate del loco'); await p.locator('.sheet [data-a=exit]').click()
+    await go('revision'); await a('more'); await p.fill('#pega', '8/P6k/8/8/8/8/8/K7 w - - 0 1'); await a('load'); await w(500); await mv('a7a8q'); await w(700); ok(await p.locator('#view .im.wQ').count() === 1, 'coronación'); await a('more'); await p.fill('#pega', '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *'); await a('load'); await p.waitForSelector('.sum .kpis', { timeout: 20000 }); ok(await p.locator('.moves button').count() === 6, 'PGN cargado')
+    await go('aprender'); await a('les:tyr').catch(() => {}); await go('aprender'); await a('tab:finales'); await a('fin:dama'); await w(600); await mv('d1d3'); await w(1500); ok(await p.locator('.nm').textContent() === '1', 'final contra el motor'); await a('undo'); await w(400); ok(await p.locator('.nm').textContent() === '0', 'deshacer en final')
+    const code = await p.evaluate(async () => (await import('./js/store.js')).backup()); await go('perfil'); await shot('perfil'); await a('wipe'); await a('yes'); await w(400); ok((await st()).games.length === 0, 'borrado'); await go('perfil'); await a('restore'); await p.fill('#datos', code); await a('ok'); await w(400); ok((await st()).games.length === 2, 'progreso recuperado')
+  }
   await b.close()
 })()
