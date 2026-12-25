@@ -15,7 +15,8 @@ export const THEMES = { mate1: 'Mate en 1', mate2: 'Mate en 2', mate3: 'Mate en 
 let data; export const puzzles = () => data ||= fetch('data/ejercicios.json').then(r => r.json()).catch(e => { data = null; throw e })
 const seen = p => S.puz.seen.includes(key(p)); const key = p => { let h = 0; for (const c of p.f) h = (h * 31 + c.charCodeAt(0)) | 0; return h }
 export const pick = (L, r) => { const free = L.filter(p => !seen(p)), P = (free.length ? free : L).map(p => [Math.abs(p.r - r) + Math.random() * 90, p]).sort((a, b) => a[0] - b[0]); return P[0][1] }
-export const daily = async () => { const L = (await puzzles()).filter(p => p.r > 750 && p.r < 1500 && p.s.length > 8); let h = 7; for (const c of day()) h = (h * 131 + c.charCodeAt(0)) >>> 0; return L[h % L.length] }
+// El reto viene en un archivo aparte y pequeño para no esperar a toda la colección
+export const daily = async () => { const L = await fetch('data/reto.json').then(r => r.json()); let h = 7; for (const c of day()) h = (h * 131 + c.charCodeAt(0)) >>> 0; return L[h % L.length] }
 
 // Resuelve un ejercicio sobre un tablero dado. cb: right(paso), wrong(jugada, nº), done()
 export function solver(b, p, cb) {

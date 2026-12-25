@@ -6,45 +6,29 @@
 <meta name="claude:search" content="Aplicación móvil en español para jugar y aprender ajedrez, llamada Tempo. Reto diario, diez rivales y uno a tu medida con Stockfish, entrenador, revisión de partidas, táctica puntuada y contrarreloj, curso por unidades, aperturas, finales y partidas inmortales. Niveles, racha y logros. Diseño claro y minimalista con modo oscuro, once juegos de piezas y doce tableros. Similar a un entrenador de ajedrez o chess trainer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<script>try{const u=JSON.parse(localStorage.getItem('tempo.ui')||'{}'),r=document.documentElement;if(u.d)r.dataset.ui=u.d;for(const k in u.v||{})r.style.setProperty(k,u.v[k])}catch(e){}</script>
+<script>try{const u=JSON.parse(localStorage.getItem('tempo.ui')||'{}'),r=document.documentElement;if(u.d)r.dataset.ui=u.d;for(const k in u.v||{})r.style.setProperty(k,u.v[k]);const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='';l.href='data/piezas/'+(u.p&&/^[a-z]+$/.test(u.p)?u.p:'tempo')+'.json';document.head.append(l)}catch(e){}</script>
 <link rel="icon" href="icono.svg">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="app.css">
-<link rel="modulepreload" href="js/ui.js">
-<link rel="modulepreload" href="js/icons.js">
-<link rel="modulepreload" href="js/store.js">
-<link rel="modulepreload" href="js/fx.js">
-<link rel="modulepreload" href="js/board.js">
-<link rel="modulepreload" href="js/engine.js">
-<link rel="modulepreload" href="js/play.js">
-<link rel="modulepreload" href="js/coach.js">
-<link rel="modulepreload" href="js/ideas.js">
-<link rel="modulepreload" href="js/path.js">
-<link rel="modulepreload" href="js/train.js">
-<link rel="modulepreload" href="js/learn.js">
-<link rel="modulepreload" href="js/review.js">
-<link rel="modulepreload" href="js/mail.js">
-<link rel="modulepreload" href="js/progreso.js">
-<link rel="modulepreload" href="js/home.js">
-<link rel="modulepreload" href="js/scenes.js">
-<link rel="modulepreload" href="js/data-juego.js">
-<link rel="modulepreload" href="js/data-lecciones.js">
-<link rel="modulepreload" href="js/armar.js">
-<link rel="modulepreload" href="js/vendor/chess.js">
-<link rel="preload" href="data/ejercicios.json" as="fetch" crossorigin>
+<link rel="preload" href="app.css" as="style">
+<link rel="modulepreload" href="js/app.js">
+<link rel="preload" href="onest.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
+<link rel="preload" href="data/reto.json" as="fetch" crossorigin>
+<style>/* Silueta de Hoy: se pinta al instante, antes de que lleguen los estilos y el código */
+html{--b0:#fff;--b1:#f3f4f6;background:var(--b0)}html[data-ui=dark]{--b0:#101216;--b1:#1b1e25}body{margin:0}
+#view{padding:14px 24px 0}.boot{max-width:600px;margin:0 auto}.boot>*{display:block;background:var(--b1);border-radius:10px}.boot b{width:46%;height:30px;margin:76px 0 12px}.boot i{width:56%;height:16px;margin-bottom:29px}.boot b:last-child{margin-top:44px}.boot u{width:min(100%,calc(100dvh - 400px));aspect-ratio:1;margin:0 auto;background:repeating-conic-gradient(var(--bd,#8ea4b4) 0 25%,var(--bl,#e9edf0) 0 50%) 0 0/25% 25%;opacity:.5}
+</style>
 <style id="pieces"></style>
 </head>
 <body>
 <div id="app">
-  <main id="view"><p class="boot">Tempo</p></main>
+  <main id="view"><div class="boot" aria-hidden="true"><b></b><i></i><u></u><b></b></div></main>
+  <link rel="stylesheet" href="app.css">
   <nav id="nav" aria-label="Secciones"></nav>
 </div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="say" class="sr" aria-live="assertive"></div>
 <noscript>Tempo necesita JavaScript.</noscript>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

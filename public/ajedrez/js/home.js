@@ -1,7 +1,7 @@
 // Hoy y apariencia
 import { Board } from './board.js'
 import { S, save, streak, level, day, note, setLevel, reset, reward } from './store.js'
-import { patch, register, go, $, ic, btn, esc, sheet, closeSheet, toast, BOARDS, SETS, ACCENTS, loadSet, uri, setLook, refresh, seg as segs, row } from './ui.js'
+import { patch, register, go, $, ic, btn, esc, sheet, closeSheet, toast, BOARDS, SETS, ACCENTS, loadSet, uri, setLook, look, refresh, seg as segs, row } from './ui.js'
 import { play, buzz } from './fx.js'
 import { daily, solver, tag } from './train.js'
 import { plan } from './path.js'
@@ -16,7 +16,7 @@ register('hoy', v => {
   <div class="cap1"><div><h1 class="tt">Reto del día</h1><p class="mut st">&nbsp;</p></div><button class="ibtn hb" data-a="hint" aria-label="Pista">${ic('hint')}</button></div><div class="bw"></div></div>
   <div class="plan">${S.on ? `<div class="steps" role="img" aria-label="Plan de hoy: ${P.filter(x => x.done).length} de 4">${P.map(x => `<i class="${x.done ? 'y' : x === nx ? 'n' : ''}"></i>`).join('')}</div>${all || !nx ? `<h2>${all ? 'Plan de hoy completo' : 'Solo falta el reto'}</h2><p class="why">${all ? 'Mañana tendrás uno nuevo, según cómo juegues.' : 'Resuélvelo en el tablero para cerrar el día.'}</p>${btn('go:jugar', 'Jugar otra partida', 'wide')}` : `<h2>${esc(nx.h)}</h2><p class="why">${esc(nx.why)}</p>${btn('nx', S.live && nx.k === 'par' ? 'Continuar partida' : 'Empezar', (done ? 'pri' : 'ink') + ' wide')}${rest.length || (S.live && nx.k !== 'par') ? `<div class="rest">${S.live && nx.k !== 'par' ? row('go:partida', 'play', 'Continuar partida', S.live.mode === 'two' ? 'Dos jugadores' : `Contra ${esc(bot(S.live.bot).name)}`) : ''}${rest.map(x => row('step:' + x.k, '<i class="rad"></i>', esc(x.h))).join('')}</div>` : ''}`}` : `<h2>Encuentra tu nivel</h2><p class="why">Ocho ejercicios ajustan rivales, lecciones y plan diario.</p><div class="stack">${btn('test', 'Hacer la prueba', 'pri wide')}<div class="row2">${btn('lvl:400', 'Empiezo de cero')}${btn('pick', 'Ya sé mi nivel')}</div></div>`}</div>`
   const b = new Board($('.bw', v), { coords: S.set.coords }), st = h => $('.st', v).innerHTML = h
-  daily().then(p => {
+  Promise.all([daily(), Promise.race([look(), new Promise(r => setTimeout(r, 1500))])]).then(([p]) => {
     if (!alive) return; const w = p.f.split(' ')[1] === 'w'; if (!w) { b.white = false; b.coords() } b.set(p.f, { animate: false }); b.deal()
     if (done) { const c = new Chess(p.f); let l; for (const m of p.s.split(' ')) l = c.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] }); b.set(c.fen(), { animate: false, last: [l.from, l.to] }); if (c.inCheck()) b.check(c.findPiece({ type: 'k', color: c.turn() })[0], c.isCheckmate()); st('Resuelto. Mañana hay otro.'); $('.hb', v).hidden = true; b.host.classList.add('still'); return }
     st(`Juegan ${w ? 'blancas' : 'negras'}${p.t.some(x => /^mate\d/.test(x)) ? ' y dan mate' : ' y ganan'}`); let h = 0, bad = 0

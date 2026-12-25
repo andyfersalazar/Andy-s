@@ -41,7 +41,7 @@ export function show(name) {
   if (stack[stack.length - 2] === name) stack.pop(); else if (stack[stack.length - 1] !== name) stack.push(name)
   const tab = TABS.includes(name), dir = tab && TABS.includes(prev) ? (TABS.indexOf(name) > TABS.indexOf(prev) ? 'r' : 'l') : tab ? 'b' : 'u'; prev = name
   document.body.classList.toggle('stage', !tab); document.querySelectorAll('#nav a').forEach(a => { const on = a.hash === '#' + name; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current') })
-  const from = $('.bot.on .av, .li.go .av')?.getBoundingClientRect(), v = document.createElement('main'); v.id = 'view'; v.className = 'v-' + name + ' in-' + dir; $('#view').replaceWith(v)
+  const from = $('.bot.on .av, .li.go .av')?.getBoundingClientRect(), v = document.createElement('main'); v.id = 'view'; v.className = 'v-' + name + (now ? ' in-' + dir : ' first'); $('#view').replaceWith(v)
   const Q = params[name] ||= {}; if (dir === 'l' || dir === 'r') Q.q = '' // la búsqueda solo se conserva al volver atrás
   now = { name, ...(screens[name](v, Q) || {}) }; now.name = name
   const to = from && tab === false && $('.ttl .av, .who .av', v); if (to && !reduced()) { to.style.cssText += ';position:relative;z-index:9'; const r = to.getBoundingClientRect(), z = from.width / r.width; to.animate([{ transform: `translate(${from.left + from.width / 2 - r.left - r.width / 2}px,${from.top + from.height / 2 - r.top - r.height / 2}px) scale(${z})` }, { transform: 'none' }], { duration: 520 / opts.speed, easing: 'cubic-bezier(.3,0,.1,1)' }) }
@@ -90,7 +90,7 @@ export async function look() {
   const s = S.set, r = document.documentElement, dark = s.theme === 'dark' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
   r.dataset.ui = dark ? 'dark' : 'light'; const b = BOARDS[s.board] || BOARDS.pizarra, a = ACCENTS[s.accent] || ACCENTS.bermellon
   const v = { '--bl': b[1], '--bd': b[2], '--accent': a[dark ? 2 : 1], '--on': dark ? '#14161b' : '#fff' }; for (const k in v) r.style.setProperty(k, v[k])
-  r.classList.toggle('veta', !!s.veta); $('meta[name=theme-color]').content = dark ? '#101216' : '#ffffff'; try { localStorage.setItem('tempo.ui', JSON.stringify({ d: r.dataset.ui, v })) } catch {}
+  r.classList.toggle('veta', !!s.veta); $('meta[name=theme-color]').content = dark ? '#101216' : '#ffffff'; try { localStorage.setItem('tempo.ui', JSON.stringify({ d: r.dataset.ui, v, p: s.pieces })) } catch {}
   Object.assign(opts, { speed: s.speed, sound: s.sound, haptic: s.haptic, fx: s.fx })
   try { const o = await loadSet(SETS[s.pieces] ? s.pieces : 'tempo'); if (S.set.pieces !== s.pieces) return; $('#pieces').textContent = Object.entries(o).map(([k, x]) => `.im.${k}{background-image:url("${uri(x)}")}`).join('\n') } catch { if (s.pieces !== 'tempo') { s.pieces = 'tempo'; look() } }
 }
