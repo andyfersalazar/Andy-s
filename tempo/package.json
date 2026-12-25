@@ -1,0 +1,36 @@
+{
+  "name": "tempo-ajedrez",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "description": "Tempo: jugar y aprender ajedrez en el móvil",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/build-sw.mjs",
+    "preview": "vite preview --port 4173",
+    "test": "node --import tsx --test tests/unit/*.test.ts",
+    "test:e2e": "playwright test --trace off",
+    "medir": "node scripts/measure.mjs",
+    "torneo": "node --import tsx scripts/ladder.ts",
+    "ejercicios:generar": "node --import tsx scripts/gen-puzzles.ts",
+    "ejercicios:verificar": "node --import tsx scripts/verify-puzzles.ts",
+    "capturas": "node scripts/screens.mjs"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.12.0",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@lichess-org/chessground": "^10.1.1",
+    "@tabler/icons": "^3.62.0",
+    "@types/node": "^26.6.12",
+    "maia3-js": "^0.2.0",
+    "onnxruntime-node": "^1.31.1",
+    "stockfish": "^19.0.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

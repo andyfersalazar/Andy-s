@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Tempo: juega y aprende ajedrez</title>
+<meta name="claude:search" content="Aplicación para jugar y aprender ajedrez en el móvil, en español. Diez rivales que juegan como personas, un entrenador que explica cada jugada con flechas, revisión de partidas, lecciones, ejercicios de táctica, aperturas y finales. Diseño claro y minimalista con un tablero grande.">
+<meta name="description" content="Tempo te enseña ajedrez jugando: rivales humanos, un entrenador que explica el porqué y ejercicios según tus fallos. Sin cuentas ni anuncios.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icono-180.png">
+<script>try{var s=JSON.parse(localStorage.getItem("tempo:v1")||"null"),t=s&&s.settings&&s.settings.theme;if(t=="oscuro"||t=="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<link rel="stylesheet" href="/src/styles/app.css">
+</head>
+<body>
+<div id="app"><main id="main"><div class="hoy"><header class="head"><h1>Tempo</h1></header><div class="hoy-b"><div class="hoy-t"><p>Preparando el tablero…</p></div><div class="boardbox skel" style="background:conic-gradient(var(--sq-d) 25%,var(--sq-l) 0 50%,var(--sq-d) 0 75%,var(--sq-l) 0) 0 0/25% 25%;opacity:.55"></div></div></div></main></div>
+<noscript><p style="padding:16px">Tempo necesita JavaScript para mover las piezas.</p></noscript>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
