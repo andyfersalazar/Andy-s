@@ -24,12 +24,12 @@ export const open = n => ({ les: ['leccion', { id: n.id }], op: ['linea', { id: 
 export function fresh() { const s = PATH.find(s => !S.stg[s.id] && !skipped(s) && passed(s)); if (!s) return null; S.stg[s.id] = day(); S.xp += 60; today().xp += 60; save(); return { s, next: current() } }
 
 // ---- plan del día: reto, ejercicios según tus fallos, un paso del camino y una partida ----
-const HAS = { mate: 1, horquilla: 1, clavada: 1, enfilada: 1, descubierta: 1, colgada: 1, pasillo: 1, sacrificio: 1, final: 1, promocion: 1 }
+export const HAS = { mate: 1, horquilla: 1, clavada: 1, enfilada: 1, descubierta: 1, colgada: 1, pasillo: 1, sacrificio: 1, final: 1, promocion: 1 }
 export function plan() {
   if (S.plan?.d !== day()) S.plan = { d: day() }
   const P = S.plan, t = today(), W = weak(2), w = P.th ? W.find(x => x.t === P.th) || { t: P.th } : W.find(x => HAS[x.t]), rep = due().length
   const wl = W.find(x => LESSON[x.t] && (S.les[LESSON[x.t]] || 0) < 3 && (S.rating >= 1200 || x.t !== 'sacrificio')), les = wl && LESSONS.find(l => l.id === LESSON[wl.t]), nx = nextNode(), boss = current()?.boss
-  const step = les ? { a: 'leccion', p: { id: les.id }, h: les.name, why: `Tus partidas y ejercicios muestran fallos de ${LABEL[wl.t]}.` } : nx && nx.k !== 'boss' ? { a: open(nx)[0], p: open(nx)[1], h: nx.name, why: `Sigue tu camino: ${current().name}.` } : { a: 'aprender', h: 'Sigue tu camino', why: nx ? `${nx.name} te espera al final de la etapa.` : 'Repasa lo que quieras.' }
+  const step = les ? { a: 'leccion', p: { id: les.id }, h: les.name, why: `Tus partidas y ejercicios muestran fallos de ${LABEL[wl.t]}.` } : nx && nx.k !== 'boss' ? { a: open(nx)[0], p: open(nx)[1], h: nx.name, why: `Sigue tu camino: ${current().name}.` } : { a: 'entrenar', h: 'Sigue tu camino', why: nx ? `${nx.name} te espera al final de la etapa.` : 'Repasa lo que quieras.' }
   return [
     { k: 'reto', h: 'Reto del día', why: 'Resuélvelo en el tablero de arriba.', done: S.daily === day() },
     { k: 'ej', a: 'tactica', p: { mode: 'plan', title: 'Tus ejercicios' }, h: w ? `Refuerza ${LABEL[w.t]}` : 'Cinco ejercicios a tu nivel', why: w?.n ? `Fallaste ${w.miss} de los últimos ${w.n}.` : rep ? `Incluye ${rep === 1 ? 'uno' : Math.min(rep, 2)} de tu repaso.` : 'Cuando detecte un punto débil, saldrá aquí.', done: !!P.ej, th: w?.t },
@@ -38,3 +38,5 @@ export function plan() {
   ]
 }
 export function closePlan() { if (S.plan?.d === day() && !S.plan.fin && plan().every(x => x.done)) { S.plan.fin = 1; reward(30); return true } }
+// Adónde ir para trabajar un tema: ejercicios si los hay; si no, su lección
+export const practice = t => HAS[t] ? ['tactica', { mode: 'prac', theme: t, free: true, title: LABEL[t][0].toUpperCase() + LABEL[t].slice(1) }] : LESSON[t] ? ['leccion', { id: LESSON[t] }] : null

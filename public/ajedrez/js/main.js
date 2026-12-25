@@ -2,7 +2,7 @@ import { S, save, sync, onReward, guard, streak, week, monday, weak } from './st
 import { $, ic, pc, look, show, toast, sheet, btn, refresh, here, TABS } from './ui.js'
 import { play } from './fx.js'
 import * as E from './engine.js'
-import './play.js'; import './mail.js'; import './review.js'; import './train.js'; import './armar.js'; import './learn.js'; import { recap } from './home.js'
+import './play.js'; import './mail.js'; import './review.js'; import './train.js'; import './armar.js'; import './learn.js'; import { recap } from './progreso.js'; import './home.js'
 import { rankUp, stageDone, streakUp } from './scenes.js'
 import { fresh, closePlan } from './path.js'
 $('#nav').innerHTML = TABS.map(t => `<a href="#${t}"><b>${ic(t)}${ic(t, 'fill')}</b><span>${t[0].toUpperCase() + t.slice(1)}</span></a>`).join('')

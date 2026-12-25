@@ -36,7 +36,7 @@ register('jugar', (v, P) => {
     <div class="set">${['color', 'time', 'mode', ...(p.mode === 'coach' ? ['guide'] : [])].map(k => `<button class="li" data-a="opt:${k}"><span class="g">${OPT[k][0]}</span><b>${name(k)}</b>${ic('next', 'sml')}</button>`).join('')}</div>
     ${btn('start', 'Jugar', 'pri wide')}
     <div class="sec"><h2>Otras formas</h2></div>
-    ${row('two', 'two', 'Dos jugadores', 'En el mismo teléfono')}${row('mail', 'send', 'Por mensaje', 'Con un amigo, por turnos')}${row('go:revision', 'search', 'Analizar', 'Tablero libre o una partida en PGN')}
+    ${row('two', 'two', 'Dos jugadores', 'En el mismo teléfono')}${row('mail', 'send', 'Por mensaje', 'Con un amigo, por turnos')}
     ${M.length ? `<div class="sec"><h2>Con amigos</h2></div>${M.map(m => row('mg:' + m.id, `<span class="av">${ic('K')}</span>`, m.end ? 'Terminada' : m.mine ? 'Te toca' : 'Esperando respuesta', `Jugada ${Math.floor(m.n / 2) + 1}`)).join('')}` : ''}</div>`)
     const e = $('.bot.on', v), box = e?.parentNode; if (e) { const to = e.offsetLeft - box.clientWidth / 2 + e.offsetWidth / 2; first ? requestAnimationFrame(() => { box.scrollLeft = to }) : box.scrollTo({ left: to, behavior: reduced() ? 'auto' : 'smooth' }) }
   }; draw(); E.boot()
@@ -192,7 +192,7 @@ register('partida', (v) => {
     let d = 0; const id = Date.now(), real = !two && L.san.length >= 8
     if (L.mode === 'rated' && (real || mate)) { d = Math.round((S.rated < 10 ? 48 : 24) * (res - expected(mine, L.elo))); S.rating = Math.max(200, mine + d); S.rated++; S.rh.push(S.rating); S.rh = S.rh.slice(-60); if (res === 1 || epic) S.beat[L.bot] = (S.beat[L.bot] || 0) + 1 }
     const crown = !beat0 && S.beat[L.bot] && L.bot !== 'medida'
-    if (L.san.length > 1) { S.games.unshift({ id, date: day(), bot: two ? '' : L.bot, elo: L.elo, mine, res, me: L.me, san: L.san, why: reason, ply: L.san.length, mode: L.mode, d }); S.games = S.games.slice(0, 40) }
+    if (L.san.length > 1) { S.games.unshift({ id, date: day(), bot: two ? '' : L.bot, elo: L.elo, mine, res, me: L.me, san: L.san, why: reason, ply: L.san.length, mode: L.mode, d, k: (L.log || []).filter(x => !x.gone && x.drop >= 11 && x.theme).map(x => [x.ply + 1, x.theme]) }); S.games = S.games.slice(0, 40) }
     const D = coach && debrief(L.log, nm, LABEL), again = { bot: L.bot, mode: L.mode, time: L.tc, color: two ? 'w' : L.me === 'w' ? 'b' : 'w' }; S.live = null; save(true); paint(); clocks(); const h = $('.think', v); if (h) h.hidden = true
     setTimeout(() => { play(two || res === 1 ? 'win' : res ? 'draw' : 'lose'); if ((two && win !== 'd') || res === 1) { crown ? board.celebrate() : board.wave(board.king(win)); buzz([20, 40, 20, 40, 60]) } }, mate ? 1750 : 60)
     tell(esc(reason) + '.', '', '', `<button class="btn ink" data-a="review">Revisar</button>`)
@@ -200,11 +200,11 @@ register('partida', (v) => {
       if (!v.isConnected) return
       const s = sheet(`<div class="big">${two ? '' : crown ? `<span class="crown">${ic('crown', 'fill')}${avatar(B, 'lg')}</span>` : avatar(B, 'lg')}<h2>${two ? (win === 'd' ? 'Tablas' : win === 'w' ? 'Ganan blancas' : 'Ganan negras') : res === 1 ? 'Victoria' : res ? 'Tablas' : 'Derrota'}</h2><p class="mut">${esc(reason)} · ${Math.ceil(L.san.length / 2)} jugadas</p>${B.say && !two && res !== .5 ? `<p class="quote">«${esc(B.say[res ? 'lose' : 'win'])}»</p>` : ''}${crown ? `<p class="up"><b>${epic && res !== 1 ? 'Aguantaste 40 jugadas. Corona conseguida' : 'Corona conseguida'}</b></p>` : ''}</div>
       ${D && (D.key || D.fine) ? `<div class="deb"><p><small>Jugadas buenas</small>${D.fine} %</p>${D.key ? `<p><small>Momento clave</small>${cap(D.key)}</p>` : ''}${D.theme ? `<p><small>Para practicar</small>${LABEL[D.theme][0].toUpperCase() + LABEL[D.theme].slice(1)}. Ya está en tu plan.</p>` : ''}</div>` : ''}${two ? '' : `<div class="kpis">${L.mode === 'rated' ? `<div class="kpi"><b class="rt">${mine}</b><span>Elo <span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : '−'}${Math.abs(d)}</span></span></div>` : ''}<div class="kpi"><b class="xp">0</b><span>Experiencia</span></div></div>`}
-      <div class="stack">${btn('review', 'Revisar partida', 'pri wide', 'chart')}<div class="row2">${btn('again', 'Revancha', '', 'repeat')}${btn('exit', 'Salir')}</div></div>`, { review: rev, again: () => { closeSheet(true); newGame(again) }, exit: () => go('jugar') })
+      <div class="stack">${btn('review', D?.key ? 'Ver mi error clave' : 'Revisar partida', 'pri wide')}<div class="row2">${btn('again', 'Revancha', '', 'repeat')}${btn('exit', 'Salir')}</div></div>`, { review: rev, again: () => { closeSheet(true); newGame(again) }, exit: () => go('jugar') })
       const gain = two ? 0 : real || mate ? (res === 1 ? 40 + Math.round(L.elo / 50) : res ? 28 : 16) : 0
       if (gain) reward(gain, 'g'); if (L.mode === 'rated') count($('.rt', s), S.rating, mine); count($('.xp', s), gain, 0, 800)
     }, mate ? 2300 : 800)
-    const rev = () => go('revision', { game: S.games.find(x => x.id === id) }); acts.review = rev
+    const worst = !two && (L.log || []).filter(x => !x.gone && x.drop >= 11).sort((a, b) => b.drop - a.drop)[0], rev = () => go('revision', { game: S.games.find(x => x.id === id), at: worst ? worst.ply + 1 : 0 }); acts.review = rev
   }
   const undo = n => { gen++; demoing++; board.onTap = null; map = null; avoid = ''; best = null; clearTimeout(idle); E.cancel(); while (n-- && L.san.length) { c.undo(); H.pop(); L.san.pop() } for (const x of L.log || []) if (x.ply >= L.san.length) x.gone = 1; L.hints++; save(); $('.think', v) && ($('.think', v).hidden = true); board.badge(); board.set(c.fen(), { last: last() }); if (c.inCheck()) board.check(c.findPiece({ type: 'k', color: c.turn() })[0]); before = null; hintN = 0; play('move'); mineTxt = ''; hold = false; if (!redo) tell(''); turn() }
   const acts = {

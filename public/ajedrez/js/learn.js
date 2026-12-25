@@ -2,17 +2,17 @@
 import { mineList } from './armar.js'
 import { Chess } from './vendor/chess.js'
 import { Board } from './board.js'
-import { S, save, reward, due } from './store.js'
-import { register, go, back, $, ic, btn, bar, stars, pc, sheet, closeSheet, say, layout, uci, count, tabs, tabTo, row as line } from './ui.js'
+import { S, save, reward } from './store.js'
+import { register, go, back, $, ic, btn, bar, stars, pc, sheet, say, layout, uci, tabs, tabTo, row as line } from './ui.js'
 import { play, buzz, reduced } from './fx.js'
 import * as E from './engine.js'
-import { UNITS, LESSONS } from './data-lecciones.js'
+import { LESSONS } from './data-lecciones.js'
 import { OPENINGS, ENDGAMES, MASTERS } from './data-juego.js'
 import { solver, puzzles, THEMES } from './train.js'
 import { es } from './play.js'
 import { PATH, current, passed, skipped, nextNode, open as openNode } from './path.js'
 export const nextLesson = () => LESSONS.find(l => !S.les[l.id])
-const TAB = [['curso', 'Camino'], ['practica', 'Práctica'], ['aperturas', 'Aperturas'], ['finales', 'Finales'], ['maestras', 'Maestras']]
+const TAB = [['curso', 'Camino'], ['explorar', 'Explorar']]
 // Sendero de una etapa: nodos en zigzag unidos por una curva; el rival cierra al centro
 function trail(s, cur) {
   const X = i => i === s.nodes.length - 1 ? 160 : i % 2 ? 224 : 96, Y = i => 44 + i * 92 + (i === s.nodes.length - 1 ? 18 : 0), sk = skipped(s), nx = s === cur && s.nodes.find(n => !n.done()); let d = ''
@@ -21,19 +21,44 @@ function trail(s, cur) {
   return `<section class="stg" id="et-${s.id}"><header><h2>${s.name}</h2><p>${sk ? 'Convalidada por tu nivel' : passed(s) ? 'Superada' : s.d}</p></header><div class="trail" style="height:${Y(s.nodes.length - 1) + 96}px"><svg class="rd" viewBox="0 0 320 ${Y(s.nodes.length - 1) + 96}" aria-hidden="true">${d}</svg>${s.nodes.map((n, i) => { const L = X(i) > 160, B = n.k === 'boss', ok = n.done(); return `<button class="nd ${ok ? 'ok' : ''} ${n === nx ? 'now' : ''} ${B ? 'boss' : ''}" style="${at(i)}${B && !ok && n !== nx ? '' : B ? ';--c:' + n.bot.c : ''}" data-a="${B ? 'boss' : n.k}:${n.id}" aria-label="${n.kind}: ${n.name}${ok ? ', hecho' : ''}">${ok && !B ? ic('check') : ic(n.pc[1])}${B && ok ? `<span class="cw">${ic('crown', 'fill')}</span>` : ''}</button><span class="nl ${B ? 'b' : L ? 'l' : ''}" style="top:${Y(i) + (B ? 68 : 0)}px;left:${B ? 96 : L ? X(i) - 176 : X(i) + 48}px">${n.name}<small>${n.stars?.() ? stars(n.stars()) : n.kind}</small></span>` }).join('')}</div></section>`
 }
 
-register('aprender', (v, P) => {
-  let tab = P.tab || S.set.learn || 'curso'
-  const row = (a, p, h, d, r) => `<button class="li" data-a="${a}">${ic(p[1])}<span class="g"><h3>${h}</h3><p>${d}</p></span>${r}</button>`
+// Tres catálogos con la misma forma: nombre, entrada, filas
+const FIN = { torre: 'R', peon: 'P', lucena: 'R', philidor: 'R', alfiles: 'B', peones: 'P', calidad: 'R' }
+const opRow = o => line('op:' + o.id, 'P', o.name, o.d, S.op[o.id] ? stars(S.op[o.id]) : undefined), finRow = e => line('fin:' + e.id, FIN[e.id] || 'Q', e.name, `${e.goal === 'win' ? 'Gana' : 'Haz tablas'}. ${e.d}`, S.eg[e.id] ? ic('check') : undefined), masRow = m => line('mas:' + m.id, 'K', m.name, `${m.who}. ${m.y}`, S.mas[m.id] != null ? `<b class="num">${S.mas[m.id]} %</b>` : undefined), lesRow = l => line('les:' + l.id, 'entrenar', l.name, 'Lección', S.les[l.id] ? stars(S.les[l.id]) : undefined)
+const group = (h, L) => `<div class="sec"><h2>${h}</h2></div>${L.join('')}`
+const CAT = {
+  aperturas: ['Aperturas', 'Aprende las ideas de cada línea y después repítela de memoria.', () => [['w', 'blancas'], ['b', 'negras']].map(([s, n]) => group('Con ' + n, OPENINGS.filter(o => o.side === s).map(opRow))).join('')],
+  finales: ['Finales', 'El motor defiende al máximo. Demuestra la técnica.', () => ['Imprescindibles', 'Intermedios', 'Avanzados'].map((n, i) => group(n, ENDGAMES.filter(e => e.lv === i + 1).map(finRow))).join('')],
+  maestras: ['Partidas maestras', 'Ponte en el lugar del genio: adivina cada jugada del ganador.', () => `<div style="margin-top:20px">${MASTERS.map(masRow).join('')}</div>`],
+}
+const ACTS = { les: id => go('leccion', { id }), op: id => go('linea', { id }), fin: id => go('final', { id }), mas: id => go('maestra', { id }), th: t => go('tactica', { mode: 'theme', theme: t }), tac: m => go('tactica', { mode: m }), arm: () => go('armar'), mio: i => go('resolver', { f: S.mine[+i].f }), cat: k => go('catalogo', { k }) }
+register('catalogo', (v, P) => { const [t, d, f] = CAT[P.k] || CAT.aperturas; v.innerHTML = `<div><div class="top"><button class="ibtn" data-a="back" aria-label="Volver">${ic('back')}</button><div class="ttl">${t}</div><span style="width:34px"></span></div><p class="lead1" style="margin-bottom:0">${d}</p>${f()}</div>`; if (P.y) v.scrollTop = P.y; return { acts: ACTS, leave() { P.y = v.scrollTop } } })
+
+// Buscador: sin tildes ni mayúsculas, todas las palabras, primero lo que empieza igual
+const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const esc1 = t => t.replace(/[<>&"]/g, '')
+function index() {
+  const X = []; const add = (name, more, html) => X.push([plain(name), plain(name + ' ' + more), html])
+  LESSONS.forEach(l => add(l.name, 'leccion ' + l.unit.name, () => lesRow(l))); Object.entries(THEMES).forEach(([k, n]) => add(n, 'ejercicios tema tactica', () => line('th:' + k, 'target', n, 'Ejercicios')))
+  OPENINGS.forEach(o => add(o.name, `apertura defensa ${o.side === 'w' ? 'blancas' : 'negras'} ${o.d}`, () => opRow(o))); ENDGAMES.forEach(e => add(e.name, 'final finales ' + e.d, () => finRow(e))); MASTERS.forEach(m => add(m.name, `partida maestra inmortal ${m.who} ${m.y}`, () => masRow(m)))
+  ;[['rush', 'bolt', 'Contrarreloj', '3 minutos, 3 vidas', 'rapido tiempo'], ['test', 'gauge', 'Prueba de nivel', '8 ejercicios', 'elo examen'], ['srs', 'repeat', 'Repaso', 'Ejercicios que fallaste', 'errores fallos']].forEach(([k, i, n, d, m]) => add(n, m, () => line('tac:' + k, i, n, d))); add('Arma tu ejercicio', 'crear editor posicion revista periodico', () => line('arm', 'edit', 'Arma tu ejercicio', 'Copia uno que hayas visto'));
+  (S.mine || []).forEach((m, i) => m.name && add(m.name, 'mis ejercicios', () => line('mio:' + i, 'puzzle', esc1(m.name), 'Tu ejercicio'))); return X
+}
+const find = (X, q) => { const W = plain(q).split(/\s+/).filter(Boolean).map(w => w.length > 4 ? w.replace(/s$/, '') : w), one = plain(q).trim(); return X.filter(x => W.every(w => x[1].includes(w))).map(x => [x[0].startsWith(one) ? 0 : x[0].includes(one) ? 1 : 2, x]).sort((a, b) => a[0] - b[0]).slice(0, 20).map(x => x[1][2]()) }
+
+register('entrenar', (v, P) => {
+  let tab = (P.tab || S.set.learn || 'curso') === 'curso' ? 'curso' : 'explorar', X = null
   const body = {
     curso: () => { const c = current(); return PATH.map(s => trail(s, c)).join('') },
-    practica: () => { const r = due().length; return `${line('tac:rated', 'target', 'A tu nivel', 'Puntuada', `<b class="num">${S.puz.r}</b>`)}${line('tac:srs', 'repeat', 'Repaso', r ? 'Vuelven los que fallaste' : 'Tus fallos volverán aquí', r ? `<b class="num">${r}</b>` : '', r ? '' : 'disabled')}${line('tac:rush', 'bolt', 'Contrarreloj', '3 minutos, 3 vidas', S.puz.rush ? `<b class="num">${S.puz.rush}</b>` : ic('next', 'sml'))}${line('tac:test', 'gauge', 'Prueba de nivel', S.set.tested ? 'Repetir cuando quieras' : '8 ejercicios')}${mineList()}<div class="sec"><h2>Por tema</h2></div><div class="chips wrap">${Object.entries(THEMES).map(([k, n]) => `<button class="chip" data-a="th:${k}">${n}</button>`).join('')}</div>` },
-    aperturas: () => `<p class="mut">Aprende las ideas de cada línea y después repítela de memoria.</p>${['w', 'b'].map(s => `<div class="sec"><h2>Con ${s === 'w' ? 'blancas' : 'negras'}</h2></div>${OPENINGS.filter(o => o.side === s).map(o => row('op:' + o.id, s + 'P', o.name, o.d, stars(S.op[o.id] || 0))).join('')}`).join('')}`,
-    finales: () => `<p class="mut">El motor defiende al máximo. Demuestra la técnica.</p>${[1, 2, 3].map(n => `<div class="sec"><h2>${['', 'Imprescindibles', 'Intermedios', 'Avanzados'][n]}</h2></div>${ENDGAMES.filter(e => e.lv === n).map(e => row('fin:' + e.id, 'w' + ({ torre: 'R', peon: 'P', lucena: 'R', philidor: 'R', alfiles: 'B', peones: 'P', calidad: 'R' }[e.id] || 'Q'), e.name, `${e.goal === 'win' ? 'Gana' : 'Haz tablas'}. ${e.d}`, S.eg[e.id] ? ic('check') : ic('next'))).join('')}`).join('')}`,
-    maestras: () => `<p class="mut">Ponte en el lugar del genio: adivina cada jugada del ganador.</p>${MASTERS.map(m => row('mas:' + m.id, m.side + 'K', m.name, `${m.who}. ${m.y}`, S.mas[m.id] != null ? `<b class="num">${S.mas[m.id]} %</b>` : ic('next'))).join('')}`,
+    explorar: () => `<label class="find">${ic('find')}<input type="text" enterkeyhint="search" autocomplete="off" placeholder="Siciliana, clavada, torres…" aria-label="Buscar en Entrenar" value="${esc1(P.q || '')}"><button class="ibtn" data-a="clr" aria-label="Borrar búsqueda" hidden>${ic('close')}</button></label><div class="hits" aria-live="polite" hidden></div><div class="all">
+      <div class="sec" style="margin-top:28px"><h2>Ejercicios</h2></div>${line('tac:rated', 'target', 'A tu nivel', 'Puntuados', `<b class="num">${S.puz.r}</b>`)}${line('tac:rush', 'bolt', 'Contrarreloj', '3 minutos, 3 vidas', S.puz.rush ? `<b class="num">${S.puz.rush}</b>` : undefined)}${line('tac:test', 'gauge', 'Prueba de nivel', S.set.tested ? 'Repetir cuando quieras' : '8 ejercicios')}
+      <div class="chips themes">${Object.entries(THEMES).map(([k, n]) => `<button class="chip" data-a="th:${k}">${n}</button>`).join('')}</div>
+      <div class="sec"><h2>Estudio</h2></div>${line('cat:aperturas', 'P', 'Aperturas', `${OPENINGS.length} líneas con sus ideas`)}${line('cat:finales', 'K', 'Finales', `${ENDGAMES.length} contra el motor`)}${line('cat:maestras', 'Q', 'Partidas maestras', 'Adivina la jugada del genio')}
+      <div class="sec"><h2>Tus ejercicios</h2></div>${mineList()}</div>`,
   }
-  v.innerHTML = `<div><div class="top"><h1>Aprender</h1></div>${tabs(TAB, tab)}<div class="tb"></div></div>`; const T = $('.tabs', v), box = $('.tb', v)
-  const draw = d => { box.innerHTML = body[tab](); tabTo(T, tab, !d); if (d && !reduced()) box.animate([{ opacity: 0, transform: `translateX(${d * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }); const n = $('.nd.now', v); v.scrollTop = n ? Math.max(0, n.getBoundingClientRect().top - v.getBoundingClientRect().top + v.scrollTop - v.clientHeight * .42) : 0 }
-  draw(); return { acts: { arm: () => go('armar'), mio: i => go('resolver', { f: S.mine[+i].f }), all: () => { S.allMine = !S.allMine; const y = v.scrollTop; draw(); v.scrollTop = y }, tab: t => { if (t === tab) return; const K = TAB.map(x => x[0]), d = K.indexOf(t) > K.indexOf(tab) ? 1 : -1; tab = S.set.learn = t; P.tab = null; save(); play('tick'); draw(d) }, tac: m => go('tactica', { mode: m }), th: t => go('tactica', { mode: 'theme', theme: t }), prac: t => go(...openNode({ k: 'prac', id: t })), boss: id => go('jugar', { rival: id }), les: id => go('leccion', { id }), op: id => go('linea', { id }), fin: id => go('final', { id }), mas: id => go('maestra', { id }) } }
+  v.innerHTML = `<div><div class="top"><h1>Entrenar</h1></div>${tabs(TAB, tab)}<div class="tb"></div></div>`; const T = $('.tabs', v), box = $('.tb', v)
+  const search = () => { const i = $('.find input', v), q = P.q = i.value, on = q.trim().length > 1; $('.find .ibtn', v).hidden = !q; $('.all', v).hidden = on; const h = $('.hits', v); h.hidden = !on; if (!on) return; const L = find(X ||= index(), q); h.innerHTML = L.join('') || `<p class="mut" style="padding:28px 0 16px">No hay nada con «${esc1(q)}». Prueba con el nombre de una apertura, un tema o un final.</p>` }
+  const draw = d => { box.innerHTML = body[tab](); tabTo(T, tab, !d); if (d && !reduced()) box.animate([{ opacity: 0, transform: `translateX(${d * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }); const n = $('.nd.now', v); v.scrollTop = n ? Math.max(0, n.getBoundingClientRect().top - v.getBoundingClientRect().top + v.scrollTop - v.clientHeight * .42) : 0; const i = $('.find input', v); if (i) { i.oninput = search; i.onkeydown = e => { if (e.key === 'Enter') i.blur(); if (e.key === 'Escape') { i.value = ''; search() } }; if (P.q) search() } }
+  draw(); return { acts: { ...ACTS, clr: () => { const i = $('.find input', v); i.value = ''; search(); i.focus() }, all: () => { S.allMine = !S.allMine; const y = v.scrollTop; draw(); v.scrollTop = y }, tab: t => { if (t === tab) return; const d = t === 'curso' ? -1 : 1; tab = S.set.learn = t; P.tab = null; save(); play('tick'); draw(d) }, prac: t => go(...openNode({ k: 'prac', id: t })), boss: id => go('jugar', { rival: id }) } }
 })
 
 // Partida corta contra el motor con un objetivo. cb(ok, motivo)
@@ -78,7 +103,7 @@ register('leccion', (v, P) => {
   }
   function fin() {
     const n = miss === 0 ? 3 : miss <= 2 ? 2 : 1, old = S.les[l.id] || 0; S.les[l.id] = Math.max(old, n); const x = old ? 8 : 20 + n * 5; play('win'); b.wave(); const nx = nextNode()
-    sheet(`<div class="big">${stars(n)}<h2>${n === 3 ? 'Perfecta' : 'Lección completa'}</h2><p class="mut">${l.name} · +${x} XP</p></div><div class="stack">${nx ? btn('more', `Siguiente: ${nx.name}`, 'pri wide') : ''}${n < 3 ? btn('redo', 'Repetir para mejorar', 'wide', 'repeat') : ''}${btn('exit', 'Volver al camino', 'wide')}</div>`, { more: () => nx.k === 'boss' ? go('jugar', { rival: nx.id }) : go(...openNode(nx)), redo: () => go('leccion', { id: l.id }), exit: () => go('aprender') }, { lock: true }); reward(x, 'l')
+    sheet(`<div class="big">${stars(n)}<h2>${n === 3 ? 'Perfecta' : 'Lección completa'}</h2><p class="mut">${l.name} · +${x} XP</p></div><div class="stack">${nx ? btn('more', `Siguiente: ${nx.name}`, 'pri wide') : ''}${n < 3 ? btn('redo', 'Repetir para mejorar', 'wide', 'repeat') : ''}${btn('exit', 'Volver al camino', 'wide')}</div>`, { more: () => nx.k === 'boss' ? go('jugar', { rival: nx.id }) : go(...openNode(nx)), redo: () => go('leccion', { id: l.id }), exit: () => go('entrenar') }, { lock: true }); reward(x, 'l')
   }
   (async () => { const Z = l.steps.some(s => s.theme) ? await puzzles().catch(() => []) : []; if (!alive) return; const top = Math.max(1000, S.puz.r + 150); for (const s of l.steps) { if (!s.theme) { steps.push(s); continue } const L = Z.filter(p => p.t.includes(s.theme) && p.r <= top), G = L.length >= s.n ? L : Z.filter(p => p.t.includes(s.theme)); for (let k = 0; k < s.n && G.length; k++) { const j = Math.min(G.length - 1, Math.floor((k + Math.random()) / s.n * Math.min(G.length, 40))); const p = G.splice(j, 1)[0]; steps.push({ t: s.t, fen: p.f, s: p.s, ok: THEMES[s.theme] + '. Muy bien.' }) } } next() })()
   return { acts: { next, hint: () => { miss += tries ? 0 : 1; tries++; sv?.hint?.(2) }, undo: () => sv?.undo?.(), ans: (k, e) => { const s = steps[i]; if (e.parentNode.querySelector('.ok')) return; if (+k === s.a) { e.classList.add('ok'); setTimeout(() => good(s.ok), 380) } else { e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); miss++; play('bad'); buzz(30) } } }, leave() { alive = false; sv?.kill?.() } }

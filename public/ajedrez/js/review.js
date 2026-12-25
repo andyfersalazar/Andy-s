@@ -8,6 +8,8 @@ import * as E from './engine.js'
 import { es, nm, cap, bot } from './play.js'
 import { whyBad, LABEL } from './ideas.js'
 import { idea, purpose, verdict, verdict2, shift, balance, haul, cause, isEnd, FACE } from './coach.js'
+import { practice } from './path.js'
+import { newGame } from './play.js'
 import { openingName, NAMES, OPENINGS } from './data-juego.js'
 const START = new Chess().fen()
 const CLS = { book: ['·', 'Teoría'], great: ['!', 'Gran jugada'], best: ['★', 'La mejor'], good: ['✓', 'Buena'], inac: ['?!', 'Imprecisión'], mist: ['?', 'Error'], blun: ['??', 'Error grave'] }, BAD = ['inac', 'mist', 'blun'], KEY = ['mist', 'blun']
@@ -23,7 +25,7 @@ register('revision', (v, P) => {
     side: `<div class="coach" aria-live="polite">${FACE}<div class="tx"></div></div><div class="moves"></div>${full ? '<svg class="graph" preserveAspectRatio="none" viewBox="0 0 100 100" role="img" aria-label="Ventaja a lo largo de la partida"></svg><div class="sum"></div>' : ''}<div class="acts">${full ? act('to:first', 'book', 'Resumen') : act('to:first', 'first', 'Inicio')}${act('to:prev', 'back', 'Atrás')}${act('to:next', 'next', 'Adelante')}${full ? act('key', 'target', 'Momento') : act('flip', 'flip', 'Girar')}</div>` })
   const b = new Board($('.bw', v), { white: me === 'w', coords: S.set.coords, onSay: say, onMove: moved }), cur = () => vari ? vari[vari.i] : main[at], before = () => vari?.i ? vari[vari.i - 1] : main[at - 1], lm = () => { const m = cur().m; return m && [m.from, m.to] }
   const node = (fen, u) => { const c = new Chess(fen), m = c.move(typeof u === 'string' ? uci(u) : u); return { fen: c.fen(), m, over: c.isGameOver(), mate: c.isCheckmate(), chk: c.inCheck() } }
-  b.set(main[0].fen, { animate: false })
+  if (P.at) { at = Math.min(n, P.at); P.at = 0 } b.set(main[at].fen, { animate: false, last: lm() })
   function moved(mv, dragged) {
     if (quiz) return judge(mv, dragged); stop(); const p = cur(), x = node(p.fen, mv), nx = !vari && main[at + 1]; if (nx && nx.m.san === x.m.san) return step(1, dragged)
     vari = vari ? vari.slice(0, vari.i + 1) : [p]; vari.push(x); vari.i = vari.length - 1; b.play(x.m, { dragged, check: x.chk, mate: x.mate }); show()
@@ -89,7 +91,7 @@ register('revision', (v, P) => {
     stop(); gen++; E.cancel('live'); const j = keys.indexOf(i); quiz = { i, j, miss: 0, hint: 0 }; vari = null; at = i - 1; const p = main[i], q = main[at]; paint(); evb(q.ev); b.badge(); moves(); graph(); b.arrows([[p.m.from, p.m.to, 'r']]); b.setMoves(new Chess(q.fen), p.m.color)
     put(`${j >= 0 && keys.length > 1 ? `Momento ${j + 1} de ${keys.length} · ` : ''}jugada ${no(i)}`, `Aquí jugaste ${nm(p.m.san)}. ¿Qué harías ahora?`, b1('clue', 'Pista') + b1('answer', 'Ver la respuesta', 'txt') + b1('leave', 'Salir', 'txt'), 'think')
   }
-  const after = () => { const nx = keys[quiz.j + 1]; return (quiz.j >= 0 && nx ? b1('quiz:' + (quiz.j + 1), 'Siguiente momento', 'ink') : b1('leave', 'Terminar', 'ink')) + b1('best', 'Ver cómo sigue') }
+  const after = () => { const nx = keys[quiz.j + 1]; return (quiz.j >= 0 && nx ? b1('quiz:' + (quiz.j + 1), 'Siguiente momento', 'ink') : solo && themeOf() ? b1('prac', 'Practicar el tema', 'ink') : b1('leave', 'Terminar', 'ink')) + b1('best', 'Ver cómo sigue') }
   const srs = i => { const p = main[i], q = main[i - 1]; srsAdd({ f: q.fen, s: q.best, r: 1000, t: ['propio', reason(p, q).theme].filter(Boolean) }) }
   async function judge(mv, dragged) {
     const z = quiz, q = main[z.i - 1], x = node(q.fen, mv), u = code(x.m), k = x.m.color, g = ++gen; b.arrows([]); b.badge(); b.play(x.m, { dragged, check: x.chk, mate: x.mate }); b.setMoves(null); let ok = u === q.best || x.mate, l = null
@@ -112,9 +114,10 @@ register('revision', (v, P) => {
   }
   const phase = i => i <= 20 ? 0 : isEnd(new Chess(main[i].fen)) ? 2 : 1, avg = L => L.length ? Math.round(L.reduce((a, p) => a + acc(p.drop), 0) / L.length) : null
   function summary() {
-    if (!ready) return; const who = k => main.slice(1).filter(p => p.m.color === k && p.cls !== 'book'), a = avg(who(me)) ?? 100, o = avg(who(me === 'w' ? 'b' : 'w')) ?? 100, PH = [[], [], []]; main.forEach((p, i) => i && p.m.color === me && p.cls !== 'book' && PH[phase(i)].push(p)); const T = {}; keys.forEach(i => { const t = reason(main[i], main[i - 1]).theme; if (LABEL[t]) T[t] = (T[t] || 0) + 1 }); const th = Object.entries(T).sort((x, y) => y[1] - x[1])[0]
-    $('.sum', v).innerHTML = `<div class="kpis"><div class="kpi"><b>${a} %</b><span>${solo ? 'Tu precisión' : 'Blancas'}</span></div><div class="kpi"><b>${o} %</b><span>${solo ? 'Rival' : 'Negras'}</span></div></div>${solo ? `<div class="ph">${['Apertura', 'Medio juego', 'Final'].map((t, i) => { const x = avg(PH[i]); return x == null ? '' : `<div><span>${t}</span><span class="pbar"><i style="transform:scaleX(${x / 100})"></i></span><b class="num">${x}</b></div>` }).join('')}</div>` : ''}${keys.length ? `<div class="sec"><h2>Momentos clave</h2></div>${keys.map(i => { const p = main[i], q = main[i - 1], r = reason(p, q); return `<button class="li" data-a="mv:${i}"><span class="dotm ${p.fixed ? 'ok' : p.cls}">${p.fixed ? ic('check') : CLS[p.cls][0]}</span><span class="g"><h3>${no(i)}. ${cap(nm(p.m.san))}</h3><p>${cap(r.weak ? shift(W(q.ev, p.m.color), W(p.ev, p.m.color)) : r.txt)}</p></span>${ic('next')}</button>` }).join('')}${solo && th ? `<p class="mut" style="margin-top:16px">Para practicar: ${LABEL[th[0]]}. ${G ? 'Ya está en tu plan.' : ''}</p>` : ''}` : '<p class="mut" style="margin-top:14px">Sin errores importantes. Buen trabajo.</p>'}`
+    if (!ready) return; const who = k => main.slice(1).filter(p => p.m.color === k && p.cls !== 'book'), a = avg(who(me)) ?? 100, o = avg(who(me === 'w' ? 'b' : 'w')) ?? 100, PH = [[], [], []]; main.forEach((p, i) => i && p.m.color === me && p.cls !== 'book' && PH[phase(i)].push(p)); const th = solo && themeOf()
+    $('.sum', v).innerHTML = `<div class="kpis"><div class="kpi"><b>${a} %</b><span>${solo ? 'Tu precisión' : 'Blancas'}</span></div><div class="kpi"><b>${o} %</b><span>${solo ? 'Rival' : 'Negras'}</span></div></div>${solo ? `<div class="ph">${['Apertura', 'Medio juego', 'Final'].map((t, i) => { const x = avg(PH[i]); return x == null ? '' : `<div><span>${t}</span><span class="pbar"><i style="transform:scaleX(${x / 100})"></i></span><b class="num">${x}</b></div>` }).join('')}</div>` : ''}${keys.length ? `<div class="sec"><h2>Momentos clave</h2></div>${keys.map(i => { const p = main[i], q = main[i - 1], r = reason(p, q); return `<button class="li" data-a="mv:${i}"><span class="dotm ${p.fixed ? 'ok' : p.cls}">${p.fixed ? ic('check') : CLS[p.cls][0]}</span><span class="g"><h3>${no(i)}. ${cap(nm(p.m.san))}</h3><p>${cap(r.weak ? shift(W(q.ev, p.m.color), W(p.ev, p.m.color)) : r.txt)}</p></span>${ic('next')}</button>` }).join('')}` : '<p class="mut" style="margin-top:14px">Sin errores importantes. Buen trabajo.</p>'}${solo ? `<div class="stack" style="margin:28px 0 20px">${th ? btn('prac', `Practicar ${LABEL[th]}`, 'pri wide') : ''}${btn('replay', S.live ? 'Volver a la partida' : 'Jugar otra vez', 'wide')}</div>` : ''}`
   }
+  const themeOf = () => { const T = {}; keys.forEach(i => { const t = reason(main[i], main[i - 1]).theme; if (LABEL[t]) T[t] = (T[t] || 0) + 1 }); return Object.entries(T).sort((x, y) => y[1] - x[1])[0]?.[0] }
   async function analyse() {
     if (!full) return; const sum = $('.sum', v), cached = G?.rv?.length === n + 1 && G.rv, prog = (t, x) => { sum.innerHTML = `<p class="mut sm" style="padding:12px 0 8px">${t}</p><span class="pbar"><i style="transform:scaleX(${x})"></i></span>` }; let deep = false
     if (!cached && E.canDeep()) { prog('Preparando el análisis…', 0); deep = await Promise.race([E.bootDeep(), new Promise(r => setTimeout(r, 6000))]); if (!alive) return }
@@ -131,11 +134,13 @@ register('revision', (v, P) => {
     if (!cached) { const D = main.map((p, i) => i).filter(i => i && main[i].drop > 6 && main[i].cls !== 'book').sort((x, y) => main[y].drop - main[x].drop).slice(0, 8), pos = [...new Set(D.flatMap(i => [i - 1, i]))].filter(i => !main[i].over); for (const [j, i] of pos.entries()) { prog('Comprobando los momentos clave…', .8 + j / pos.length * .2); if (!await ev(main[i], { depth: 16, time: 1600 }) || !alive) return } for (let i = 1; i <= n; i++) classify(i) }
     keys = main.map((p, i) => i).filter(i => i && KEY.includes(main[i].cls) && (!solo || main[i].m.color === me) && main[i - 1].best && W(main[i - 1].ev, main[i].m.color) > 12).sort((x, y) => main[y].drop - main[x].drop).slice(0, 5).sort((x, y) => x - y); ready = true
     if (G && !cached) { const a = avg(main.slice(1).filter(p => p.m.color === me && p.cls !== 'book')) ?? 100; if (solo) keys.forEach(i => note(reason(main[i], main[i - 1]).theme, false)); G.rv = main.map(p => [p.ev.val, (p.ev.pv || []).slice(0, 7).join(' ')]); const g = S.games.find(x => x.id === G.id); if (g) { g.rv = G.rv; if (g.acc == null) { g.acc = a; reward(10) } } save() }
+    if (G && solo) { const g = S.games.find(x => x.id === G.id), k = keys.map(i => [i, reason(main[i], main[i - 1]).theme]).filter(x => LABEL[x[1]]); if (g && JSON.stringify(g.k) !== JSON.stringify(k)) { g.k = k; save() } }
     summary(); graph(); if (!vari) moves(); if (!vari && !quiz) { text(); marks() }
   }
   show(); analyse()
   const pgn = () => { const c = new Chess(P.fen || START); (vari ? [...main.slice(1, at + 1), ...vari.slice(1)] : main.slice(1)).forEach(p => c.move(p.m.san)); return c.pgn() }, top = () => v.scrollTo({ top: 0, behavior: 'smooth' })
   const A = {
+    prac: () => { const x = practice(themeOf()); x && go(...x) }, replay: () => S.live ? go('partida') : newGame(),
     to: d => { stop(); d === 'first' ? (jump(0), top()) : step(d === 'next' ? 1 : -1) }, mv: i => { stop(); jump(+i); top() }, vi: i => { stop(); vari.i = +i; paint(); show() }, flip: () => { b.flip(); closeSheet(); if (cur().ev) evb(cur().ev) },
     home: () => { stop(); vari = null; paint(); show() }, try: i => { ask(i ? +i : at); top() }, quiz: j => { ask(keys[+j]); top() }, leave: () => { const i = quiz?.i; quiz = null; at = i ?? at; paint(); show() },
     key: () => { stop(); if (!ready) return toast('Aún estoy leyendo la partida'); const i = keys.find(i => i > (quiz ? quiz.i : at)) ?? keys[0]; i ? (vari = null, quiz = null, jump(i), top()) : toast('No hay errores importantes') },

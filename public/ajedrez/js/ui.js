@@ -30,19 +30,20 @@ function kids(a, b) {
 
 // ---- pantallas ----
 const screens = {}; export const register = (name, fn) => screens[name] = fn
-export const TABS = ['hoy', 'jugar', 'aprender', 'perfil']
+export const TABS = ['hoy', 'jugar', 'entrenar', 'progreso'], OLD = { aprender: 'entrenar', perfil: 'progreso' }
 let now = null, params = {}, prev = ''; const stack = []
 export function go(name, p) { if (name === now?.name) { params[name] = p; return show(name) } params[name] = p; location.hash = name }
 export const swap = name => location.replace('#' + name) // sin dejar rastro en el historial
 export function back(to) { const p = stack[stack.length - 2]; if (p && (!to || p === to)) history.back(); else go(to || 'hoy') }
 export function show(name) {
   if (name.startsWith('r=')) { params.correo = { code: decodeURIComponent(name.slice(2)) }; return location.replace('#correo') }
-  if (!screens[name]) name = 'hoy'; now?.leave?.(); closeSheet(true)
+  if (OLD[name]) return location.replace('#' + OLD[name]); if (!screens[name]) name = 'hoy'; now?.leave?.(); closeSheet(true)
   if (stack[stack.length - 2] === name) stack.pop(); else if (stack[stack.length - 1] !== name) stack.push(name)
   const tab = TABS.includes(name), dir = tab && TABS.includes(prev) ? (TABS.indexOf(name) > TABS.indexOf(prev) ? 'r' : 'l') : tab ? 'b' : 'u'; prev = name
   document.body.classList.toggle('stage', !tab); document.querySelectorAll('#nav a').forEach(a => { const on = a.hash === '#' + name; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current') })
   const from = $('.bot.on .av, .li.go .av')?.getBoundingClientRect(), v = document.createElement('main'); v.id = 'view'; v.className = 'v-' + name + ' in-' + dir; $('#view').replaceWith(v)
-  now = { name, ...(screens[name](v, params[name] || {}) || {}) }; now.name = name
+  const Q = params[name] ||= {}; if (dir === 'l' || dir === 'r') Q.q = '' // la búsqueda solo se conserva al volver atrás
+  now = { name, ...(screens[name](v, Q) || {}) }; now.name = name
   const to = from && tab === false && $('.ttl .av, .who .av', v); if (to && !reduced()) { to.style.cssText += ';position:relative;z-index:9'; const r = to.getBoundingClientRect(), z = from.width / r.width; to.animate([{ transform: `translate(${from.left + from.width / 2 - r.left - r.width / 2}px,${from.top + from.height / 2 - r.top - r.height / 2}px) scale(${z})` }, { transform: 'none' }], { duration: 520 / opts.speed, easing: 'cubic-bezier(.3,0,.1,1)' }) }
 }
 export const refresh = () => now && show(now.name)
@@ -99,5 +100,5 @@ export function setLook(p) { Object.assign(S.set, p); save(true); return look() 
 export const uci = m => ({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] })
 // Estructura común de las pantallas con tablero
 export function layout(v, { title = '', right = '', pre = '', post = '', side = '', chrome = 300, head, ev }) {
-  v.innerHTML = `<div class="play" style="--chrome:${chrome}px"><div class="top"><button class="ibtn" data-a="back" aria-label="Volver">${ic('back')}</button>${head || `<div class="ttl">${title}</div>`}${right || `<button class="ibtn" data-a="go:estilo" aria-label="Apariencia">${ic('style')}</button>`}</div><div class="main">${pre}<div class="bw">${ev ? '<div class="ev"><i></i></div>' : ''}</div>${post}</div><div class="side">${side}</div></div>`
+  v.innerHTML = `<div class="play" style="--chrome:${chrome}px"><div class="top"><button class="ibtn" data-a="back" aria-label="Volver">${ic('back')}</button>${head || `<div class="ttl">${title}</div>`}${right || `<button class="ibtn" data-a="go:ajustes" aria-label="Ajustes">${ic('gear')}</button>`}</div><div class="main">${pre}<div class="bw">${ev ? '<div class="ev"><i></i></div>' : ''}</div>${post}</div><div class="side">${side}</div></div>`
 }

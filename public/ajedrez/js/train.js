@@ -2,10 +2,10 @@
 import { Chess } from './vendor/chess.js'
 import { Board } from './board.js'
 import { S, save, reward, expected, srsAdd, srsHit, due, day, today, note, setLevel } from './store.js'
-import { register, go, back, $, ic, btn, sheet, closeSheet, say, count, layout, uci, esc } from './ui.js'
+import { register, go, back, $, ic, btn, sheet, say, count, layout, uci, esc } from './ui.js'
 import { play, buzz } from './fx.js'
 import * as E from './engine.js'
-import { es } from './play.js'
+import { es, newGame } from './play.js'
 import { plan, nextNode } from './path.js'
 import { LABEL } from './ideas.js'
 export const tag = p => /mate\d/.test(p.t?.join()) ? (p.t.includes('pasillo') ? 'pasillo' : 'mate') : p.t?.find(t => LABEL[t])
@@ -45,8 +45,8 @@ register('tactica', (v, P) => {
   async function next() {
     if (!alive) return; sv?.kill(); b.badge(); hinted = 0
     try { L = L.length ? L : await puzzles() } catch { return text('<p>No se pudieron cargar los ejercicios. Comprueba la conexión.</p>') } if (!alive) return
-    if (mode === 'plan' && !list) list = planList(L); if ((test && idx >= 8) || (prac && clean >= 5)) return fin(); const ct = $('.ct', v); if (test) ct.textContent = `${idx + 1} de 8`; if (prac) ct.textContent = `${clean} de 5`
-    let p; if (test) { idx++; p = pick(L, est) } else if (list) { if (idx >= list.length) return fin(); p = list[idx++]; const e = $('.ct', v); if (e) e.textContent = `${idx} de ${list.length}` } else if (mode === 'daily') p = await daily(); else if (mode === 'theme' || prac) p = pick(L.filter(x => x.t.includes(P.theme)), S.puz.r); else p = pick(L, rush ? 480 + score * 62 : S.puz.r)
+    if (mode === 'plan' && !list) list = planList(L); if ((test && idx >= 8) || (prac && (P.free ? idx : clean) >= 5)) return fin(); const ct = $('.ct', v); if (test) ct.textContent = `${idx + 1} de 8`; if (prac) ct.textContent = P.free ? `${idx + 1} de 5` : `${clean} de 5`
+    let p; if (test) { idx++; p = pick(L, est) } else if (list) { if (idx >= list.length) return fin(); p = list[idx++]; const e = $('.ct', v); if (e) e.textContent = `${idx} de ${list.length}` } else if (mode === 'daily') p = await daily(); else if (mode === 'theme' || prac) { idx++; p = pick(L.filter(x => x.t.includes(P.theme)), S.puz.r) } else p = pick(L, rush ? 480 + score * 62 : S.puz.r)
     if (!alive) return; cur = p; const w = p.f.split(' ')[1] === 'w', k = p.t?.find(t => /^mate\d/.test(t)); if (b.white !== w) { b.white = w; b.coords() } b.set(p.f, { animate: !first }); if (first) b.deal(); first = false
     if (!rush) $('.inf', v).innerHTML = test ? '<span class="mut">Sin pistas ni reloj</span>' : combo > 1 ? `<span class="combo pop">${combo} seguidos</span>` : `<span class="mut">${p.t?.includes('propio') ? 'De tus partidas' : 'Nivel ' + p.r}</span>`
     text(`<p>Juegan <b>${w ? 'blancas' : 'negras'}</b>${rush ? '' : k ? '. Hay mate.' : '. Encuentra la mejor jugada.'}</p>`); tools(); let failed = false
@@ -68,12 +68,12 @@ register('tactica', (v, P) => {
   const grade = ok => { est = Math.max(350, Math.min(2300, est + (ok ? 1 : -1) * STEP[Math.min(7, idx - 1)])); note(tag(cur), ok) }
   function fin() {
     if (test) { b.setMoves(null); text(''); foot(''); const r = Math.round(Math.max(400, Math.min(2000, est - 80)) / 10) * 10; setLevel(r); S.set.tested = 1; reward(25, 't'); play('win'); b.wave(); const nx = nextNode(); sheet(`<div class="big"><h2>Tu punto de partida</h2></div><div class="kpis"><div class="kpi"><b class="sc">0</b><span>Elo estimado</span></div></div><p class="mut" style="text-align:center;margin-bottom:18px">Rivales, ejercicios y camino ya están ajustados. Se afinará con cada partida.</p>${btn('exit', nx ? 'Ver mi plan' : 'Continuar', 'pri wide')}`, { exit: () => go('hoy') }, { lock: true }); return count($('.sheet .sc'), r, 0, 1200) }
-    if (mode === 'plan') { S.plan.ej = 1; reward(10) } if (prac) { S.set['prac_' + P.theme] = 1; reward(15, 'l') } save()
+    if (mode === 'plan') { S.plan.ej = 1; reward(10) } if (prac) { if (P.free) reward(10); else { S.set['prac_' + P.theme] = 1; reward(15, 'l') } } save()
     clearInterval(tick); sv?.kill(); b.setMoves(null)
     if (rush) { const rec = score > S.puz.rush; if (rec) S.puz.rush = score; S.puz.ok += score; S.puz.n += score + 3 - lives; reward(score * 3 + 5); const t = today(); t.t += score; save(); play(rec ? 'win' : 'draw'); rec && b.celebrate(); sheet(`<div class="big"><h2>${rec ? 'Nuevo récord' : lives ? 'Tiempo' : 'Fin de la serie'}</h2></div><div class="kpis"><div class="kpi"><b class="sc">0</b><span>Resueltos</span></div><div class="kpi"><b>${S.puz.rush}</b><span>Récord</span></div></div><div class="stack">${btn('again', 'Otra vez', 'pri wide', 'repeat')}${btn('exit', 'Salir', 'wide')}</div>`, { again: () => go('tactica', P), exit: () => go('hoy') }, { lock: true }); count($('.sheet .sc'), score) }
-    else { play('win'); b.wave(); text(''); foot(`<div class="fb"><span class="dotk">${ic('check')}</span><div><b>Serie completa</b><p class="mut sm">${prac ? '5 resueltos sin ayuda' : list.length ? `${clean} de ${list.length} a la primera` : 'No hay ejercicios pendientes'}</p></div></div>${btn('back', 'Listo', 'pri wide')}`) }
+    else { play('win'); b.wave(); text(''); foot(`<div class="fb"><span class="dotk">${ic('check')}</span><div><b>Serie completa</b><p class="mut sm">${prac ? (P.free ? `${clean} de 5 a la primera` : '5 resueltos sin ayuda') : list.length ? `${clean} de ${list.length} a la primera` : 'No hay ejercicios pendientes'}</p></div></div>${P.free ? `<div class="stack">${btn('replay', S.live ? 'Volver a la partida' : 'Jugar otra vez', 'pri wide')}${btn('back', 'Listo', 'wide')}</div>` : btn('back', 'Listo', 'pri wide')}`) }
   }
   if (rush) { tEnd = performance.now() + T0; const bar = $('.rush i', v); tick = setInterval(() => { const l = tEnd - performance.now(), s = Math.max(0, Math.ceil(l / 1000)); bar.style.transform = `scaleX(${Math.max(0, l / T0)})`; $('.tm', v).textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (l <= 0) fin() }, 200) }
   next()
-  return { acts: { next, pass: () => { grade(false); next() }, flip: () => b.flip(), hint: () => sv?.hint(++hinted), reveal: () => { hinted = 9; const p = cur; srsAdd(p); if (p.srs) srsHit(p.f, false); combo = 0; note(tag(p), false); sv.reveal(() => { text('<p>Volverá en tu repaso para que lo resuelvas tú.</p>'); foot(btn(mode === 'daily' ? 'back' : 'next', mode === 'daily' ? 'Listo' : 'Siguiente', 'pri wide')) }) } }, leave() { alive = false; clearInterval(tick); sv?.kill(); E.cancel() } }
+  return { acts: { next, replay: () => S.live ? go('partida') : newGame(), pass: () => { grade(false); next() }, flip: () => b.flip(), hint: () => sv?.hint(++hinted), reveal: () => { hinted = 9; const p = cur; srsAdd(p); if (p.srs) srsHit(p.f, false); combo = 0; note(tag(p), false); sv.reveal(() => { text('<p>Volverá en tu repaso para que lo resuelvas tú.</p>'); foot(btn(mode === 'daily' ? 'back' : 'next', mode === 'daily' ? 'Listo' : 'Siguiente', 'pri wide')) }) } }, leave() { alive = false; clearInterval(tick); sv?.kill(); E.cancel() } }
 })
