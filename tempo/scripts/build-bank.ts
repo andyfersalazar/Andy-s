@@ -18,7 +18,7 @@ else {
     const n = x.moves.length / 2, p = new Position(x.fen);
     p.make(uciToMove(p, x.moves[0]));
     const q = p.clone(), line = x.moves.slice(1).map((u: string) => { const m = uciToMove(q, u); q.make(m); return m; });
-    all.push([x.fen, x.moves.join(' '), Math.max(300, Math.min(x.elo, 1100 + 400 * n)), themesOf(p, line).join(',')]);
+    all.push([x.fen, x.moves.join(' '), Math.max(300, Math.min(x.elo, 1100 + 400 * n, 2600)), themesOf(p, line).join(',')]);
   }
   const easy = (r: Raw) => r[3] === 'colgada' && r[1].split(' ').length === 2;
   let n = 0;
