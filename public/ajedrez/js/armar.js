@@ -2,7 +2,7 @@
 import { Chess } from './vendor/chess.js'
 import { Board, quick } from './board.js'
 import { S, save, reward, day } from './store.js'
-import { register, go, back, swap, $, ic, pc, btn, sheet, closeSheet, toast, say, layout, uci, esc, copy } from './ui.js'
+import { register, go, back, swap, $, ic, pc, btn, sheet, closeSheet, toast, say, layout, uci, esc, copy, seg, row } from './ui.js'
 import { play, buzz } from './fx.js'
 import * as E from './engine.js'
 import { es } from './play.js'
@@ -33,19 +33,19 @@ export function problem(D) {
 export const mini = f => `<span class="mb">${Object.entries(parse(f)).map(([s, id]) => `<i class="im ${id}" style="left:${F.indexOf(s[0]) * 12.5}%;top:${(8 - s[1]) * 12.5}%"></i>`).join('')}</span>`
 export function mineList() {
   const L = S.mine || [], all = S.allMine ? L : L.slice(0, 5)
-  return `<button class="mode arm" data-a="arm">${ic('edit')}<h3>Arma tu ejercicio</h3><p>Copia una posición de un periódico, una revista o una red social y resuélvela aquí.</p></button>${L.length ? `<div class="sec"><h2>Mis ejercicios</h2></div>${all.map((x, i) => `<button class="li" data-a="mio:${i}">${mini(x.f)}<span class="g"><h3>${esc(x.name || goalName(x.g))}</h3><p>Juegan ${COL[x.f.split(' ')[1]]}. ${x.ok ? 'Resuelto' : x.seen ? 'Visto, sin resolver' : 'Pendiente'}</p></span>${ic(x.ok ? 'check' : 'next')}</button>`).join('')}${L.length > 5 ? btn('all', S.allMine ? 'Ver menos' : `Ver los ${L.length}`, 'txt wide') : ''}` : ''}`
+  return `${row('arm', 'edit', 'Arma tu ejercicio', 'Copia el que viste en una revista o red social')}${L.length ? `<div class="sec"><h2>Mis ejercicios</h2></div>${all.map((x, i) => `<button class="li" data-a="mio:${i}">${mini(x.f)}<span class="g"><h3>${esc(x.name || goalName(x.g))}</h3><p>Juegan ${COL[x.f.split(' ')[1]]}. ${x.ok ? 'Resuelto' : x.seen ? 'Visto, sin resolver' : 'Pendiente'}</p></span>${ic(x.ok ? 'check' : 'next')}</button>`).join('')}${L.length > 5 ? btn('all', S.allMine ? 'Ver menos' : `Ver los ${L.length}`, 'txt wide') : ''}` : ''}`
 }
 
 register('armar', (v, P) => {
   if (P.f) { const [, t, r, ep] = P.f.split(' '); S.draft = { p: parse(P.f), t, g: P.g || 'best', ep, name: P.name || '' }; S.draft.off = rights(S.draft).filter(x => !r.includes(x)).join(''); P.f = null } else if (P.fresh) { S.draft = null; P.fresh = 0 }
   const D = S.draft ||= { p: {}, t: 'w', g: 'best', off: '', ep: '' }, U = []; let brush = Object.values(D.p).includes('wK') ? 'wP' : 'wK', dr = null
-  layout(v, { title: 'Arma tu ejercicio', chrome: 408, right: `<button class="ibtn" data-a="more" aria-label="Más opciones">${ic('dots')}</button>`, side: `<div class="pal" role="group" aria-label="Piezas">${['w', 'b'].map(k => [...'KQRBNP'].map(t => `<button data-p="${k + t}" aria-label="${NAME[t]} ${k === 'w' ? 'blanco' : 'negro'}">${pc(k + t)}</button>`).join('')).join('')}<button data-p="x" class="er" aria-label="Borrar">${ic('erase')}</button></div><div class="seg">${['w', 'b'].map(k => `<button data-a="turn:${k}">Juegan ${COL[k]}</button>`).join('')}</div><div class="chips gl">${GOALS.map(([k, n]) => `<button class="chip" data-a="goal:${k}">${n}</button>`).join('')}</div><div class="foot"><p class="st" aria-live="polite"></p><div class="two"><button class="btn sqb" data-a="undo" aria-label="Deshacer">${ic('undo')}</button><button class="btn sqb" data-a="flip" aria-label="Girar tablero">${ic('flip')}</button>${btn('solve', 'Resolver', 'pri')}</div></div>` })
+  layout(v, { title: 'Arma tu ejercicio', chrome: 408, right: `<button class="ibtn" data-a="more" aria-label="Más opciones">${ic('dots')}</button>`, side: `<div class="pal" role="group" aria-label="Piezas">${['w', 'b'].map(k => [...'KQRBNP'].map(t => `<button data-p="${k + t}" aria-label="${NAME[t]} ${k === 'w' ? 'blanco' : 'negro'}">${pc(k + t)}</button>`).join('')).join('')}<button data-p="x" class="er" aria-label="Borrar">${ic('erase')}</button></div>${seg('turn', ['w', 'b'].map(k => [k, 'Juegan ' + COL[k]]), D.t)}<div class="chips gl">${GOALS.map(([k, n]) => `<button class="chip" data-a="goal:${k}">${n}</button>`).join('')}</div><div class="foot"><p class="st" aria-live="polite"></p><div class="two"><button class="btn sqb" data-a="undo" aria-label="Deshacer">${ic('undo')}</button><button class="btn sqb" data-a="flip" aria-label="Girar tablero">${ic('flip')}</button>${btn('solve', 'Resolver', 'pri')}</div></div>` })
   const b = new Board($('.bw', v), { coords: S.set.coords, onSay: say }), pal = $('.pal', v), B = b.root
   b.set(place(D.p), { animate: false })
   function paint() {
     const e = problem(D), ok = !e; pal.querySelectorAll('button').forEach(x => { const on = x.dataset.p === brush; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on) })
     v.querySelectorAll('[data-a^=turn],[data-a^=goal]').forEach(x => { const [a, k] = x.dataset.a.split(':'), on = k === (a === 'turn' ? D.t : D.g); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on) })
-    $('.st', v).textContent = ok ? 'Lista para resolver.' : e.txt; $('.st', v).classList.toggle('ok', ok); $('[data-a=solve]', v).disabled = !ok; $('[data-a=undo]', v).disabled = !U.length; b.extra((e?.sq || []).map(s => [s, 'bad']))
+    $('.seg', v).style.setProperty('--i', D.t === 'w' ? 0 : 1); $('.st', v).textContent = ok ? 'Lista para resolver.' : e.txt; $('.st', v).classList.toggle('ok', ok); $('[data-a=solve]', v).disabled = !ok; $('[data-a=undo]', v).disabled = !U.length; b.extra((e?.sq || []).map(s => [s, 'bad']))
   }
   // Todo cambio pasa por aquí: guarda el paso anterior y anima solo la diferencia
   function edit(f, silent) { const o = JSON.stringify(D.p); f(D.p); if (JSON.stringify(D.p) === o) return paint(); U.push(o); if (U.length > 80) U.shift(); save(); if (!silent) b.set(place(D.p)); play('move'); buzz(7); paint() }

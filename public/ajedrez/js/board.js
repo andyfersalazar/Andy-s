@@ -49,7 +49,7 @@ export class Board {
   constructor(host, { white = true, onMove, onSay, coords = true } = {}) {
     this.white = white; this.onMove = onMove; this.onSay = onSay; this.map = new Map(); this.dests = new Map(); this.sel = null; this.side = null; this.pre = null; this.preOn = false
     this.host = host; const r = this.root = el('board', host); r.tabIndex = 0; r.setAttribute('role', 'application'); r.setAttribute('aria-label', 'Tablero de ajedrez. Flechas para moverte por las casillas, Intro para elegir.')
-    this.cl = el('coords', r); this.ml = el('marks', r); this.dl = el('dots', r); this.pl = el('pieces', r)
+    this.cl = el('coords', r); this.ml = el('marks', r); this.gone = el('dots', r); this.dl = el('dots', r); this.pl = el('pieces', r)
     r.insertAdjacentHTML('beforeend', '<svg class="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>'); this.al = r.querySelector('.arrows'); this.fx = new Sparks(r)
     this.ring = el('ring', r); this.cur = el('cursor', r); this.cursor = 'e2'; this.showCoords = coords; this.coords()
     r.addEventListener('pointerdown', e => this.down(e)); r.addEventListener('pointermove', e => this.moveP(e)); r.addEventListener('pointerup', e => this.up(e)); r.addEventListener('pointercancel', () => this.abort())
@@ -77,7 +77,7 @@ export class Board {
     this.map = map; this.mark(...(last || [])); this.check(null); this.arrows([]); this.extra([])
   }
   // Entrada escalonada al comenzar una partida
-  deal() { if (reduced()) return; for (const [s, p] of this.map) { const [x, y] = this.xy(s), top = y < 4; p.im.animate([{ opacity: 0, transform: `translateY(${top ? -34 : 34}%) scale(.94)` }, { opacity: 1, transform: 'none' }], { duration: 520, delay: Math.abs(3.5 - x) * 28 + (top ? 7 - y : y) * 8, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }) } }
+  deal() { if (reduced()) return; for (const [s, p] of this.map) { const [x, y] = this.xy(s), top = y < 4; p.sh.animate([{ opacity: 0 }, { opacity: .4 }], { duration: 300, delay: 220 + Math.abs(3.5 - x) * 28, fill: 'backwards' }); p.im.animate([{ opacity: 0, transform: `translateY(${top ? -34 : 34}%) scale(.94)` }, { opacity: 1, transform: 'none' }], { duration: 520, delay: Math.abs(3.5 - x) * 28 + (top ? 7 - y : y) * 8, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }) } }
 
   // Ejecuta una jugada (objeto verbose de chess.js). dragged: la pieza ya está en la mano del jugador
   play(m, { dragged = false, mate = false, check = false, quiet = false } = {}) {
@@ -128,16 +128,20 @@ export class Board {
   mine(s) { const p = this.map.get(s); if (!p || !this.side) return false; return this.side === 'both' ? this.dests.has(s) || [...this.dests.keys()].some(k => this.map.get(k)?.id[0] === p.id[0]) : p.id[0] === this.side }
   waiting() { return this.preOn && this.dests.size === 0 }
   targets(s) { return this.waiting() ? reach(this.map.get(s), s).map(to => ({ from: s, to, pre: true, captured: this.map.has(to) })) : this.dests.get(s) || [] }
+  // Los destinos se recogen hacia dentro en lugar de apagarse de golpe
+  wipe() { const L = [...this.dl.children]; if (!L.length) return; if (reduced()) { this.dl.innerHTML = ''; return } const g = this.gone; g.replaceChildren(...L.map(e => { e.className = e.className.replace(/\b(dot|cap|sel)\b/, 'x$1'); return e })); g.getAnimations().forEach(a => a.cancel()); g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-out' }).onfinish = () => g.replaceChildren() }
+  // La pieza que vas a capturar se encoge un poco al pasar por encima
+  scare(s) { if (s === this.scared) return; const o = this.map.get(this.scared); if (o && !o.cancel) o.o.go({ s: 0 }, SQUASH); this.scared = s; const p = s && this.map.get(s); if (p && !reduced()) p.o.go({ s: .07 }, [420, 24]) }
   select(s, silent) {
     if (this.sel && this.sel !== s) { const o = this.map.get(this.sel); o && !o.cancel && o.home(PICK) }
-    this.root.classList.add('picked'); this.onPick?.(s); this.sel = s; this.preSel = this.waiting(); const p = this.map.get(s), T = this.targets(s); this.dl.innerHTML = ''
+    this.root.classList.add('picked'); this.onPick?.(s); this.sel = s; this.preSel = this.waiting(); const p = this.map.get(s), T = this.targets(s); this.wipe()
     if (!p) return this.clearSel()
     this.place(el('mk sel', this.dl), s); const seen = new Set(), [x, y] = this.xy(s)
     for (const m of T) { if (seen.has(m.to)) continue; seen.add(m.to); const tn = !m.pre && this.tint?.(m.from + m.to + (m.promotion ? 'q' : '')) || '', d = this.place(el('mk ' + (m.captured ? 'cap' : 'dot') + (m.pre ? ' pre' : '') + (tn && ' t' + tn), this.dl), m.to), [a, b] = this.xy(m.to); el('', d).style.animationDelay = Math.max(Math.abs(a - x), Math.abs(b - y)) * 11 + 'ms' }
     if (!silent) { play('pick'); buzz(5); if (!T.length) { this.shake(s); if (this.chk) this.shake(this.chk, 9) } }
     if (!p.cancel) p.o.go({ z: .55 }, PICK)
   }
-  clearSel() { if (this.sel) { const p = this.map.get(this.sel); if (p && !p.cancel) p.home(PICK) } this.sel = null; this.root.classList.remove('picked'); this.dl.innerHTML = ''; this.ring.classList.remove('on'); this.closePromo?.() }
+  clearSel() { if (this.sel) { const p = this.map.get(this.sel); if (p && !p.cancel) p.home(PICK) } this.sel = null; this.root.classList.remove('picked'); this.wipe(); this.scare(null); this.ring.classList.remove('on'); this.closePromo?.() }
   sqOf(e) { const r = this.rect; return [(e.clientX - r.left) / r.width * 8, (e.clientY - r.top) / r.height * 8] }
   down(e) {
     if (e.button > 0 || this.drag || this.promoOpen) return; this.rect = this.root.getBoundingClientRect(); const [fx, fy] = this.sqOf(e), s = this.at(Math.floor(fx), Math.floor(fy)); if (!s) return
@@ -154,10 +158,10 @@ export class Board {
     const [fx, fy] = this.sqOf(e), p = this.map.get(d.s); if (!p) return this.abort()
     const X = fx - .5, Y = fy - .5 - (d.touch ? .55 : 0); p.stop(); const tilt = Math.max(-6, Math.min(6, (fx - d.px) * 18)); d.px = fx
     if (reduced()) p.o.set({ x: fx - .5, y: fy - .5 - (d.touch ? .55 : 0), z: d.touch ? 3 : 1.4 }); else { if (d.lx != null) { p.o.v.x += X - d.lx; p.o.v.y += Y - d.ly } d.lx = X; d.ly = Y; p.o.go({ x: X, y: Y }, FOLLOW).go({ z: d.touch ? 2.6 : 1.1 }, PICK).go({ r: tilt }, [150, 24]) } // va pegada al dedo; el resorte solo absorbe el salto inicial
-    const over = this.at(Math.floor(fx), Math.floor(fy)); if (over !== d.over) { d.over = over; const ok = over && this.targets(d.s).some(m => m.to === over); this.ring.classList.toggle('on', !!ok); this.ring.classList.toggle('mal', ok && this.tint?.(d.s + over) === 'r'); if (ok) { this.place(this.ring, over); play('tick'); buzz(4) } }
+    const over = this.at(Math.floor(fx), Math.floor(fy)); if (over !== d.over) { d.over = over; const ok = over && this.targets(d.s).some(m => m.to === over); this.ring.classList.toggle('on', !!ok); this.ring.classList.toggle('mal', ok && this.tint?.(d.s + over) === 'r'); this.scare(ok && this.map.has(over) ? over : null); if (ok) { this.place(this.ring, over); play('tick'); buzz(4) } }
   }
   up(e) {
-    const d = this.drag; if (!d || e.pointerId !== d.id) return; this.drag = null; this.root.classList.remove('dragging'); this.ring.classList.remove('on')
+    const d = this.drag; if (!d || e.pointerId !== d.id) return; this.drag = null; this.root.classList.remove('dragging'); this.ring.classList.remove('on'); this.scare(null)
     if (!d.on) { if (d.was) this.clearSel(); return }
     const [fx, fy] = this.sqOf(e), T = this.targets(d.s); let to = this.at(Math.floor(fx), Math.floor(fy))
     // Imán: si cae cerca de una casilla legal, se entiende la intención
@@ -165,12 +169,12 @@ export class Board {
     if (to && T.some(m => m.to === to)) this.commit(d.s, to, true)
     else { this.map.get(d.s)?.home(BACK); if (d.over !== d.s) { play('deny'); this.clearSel() } else this.map.get(d.s)?.o.go({ z: .55 }, PICK) }
   }
-  abort() { const d = this.drag; this.drag = null; this.root.classList.remove('dragging'); this.ring.classList.remove('on'); if (d) this.map.get(d.s)?.home(BACK) }
+  abort() { this.scare(null); const d = this.drag; this.drag = null; this.root.classList.remove('dragging'); this.ring.classList.remove('on'); if (d) this.map.get(d.s)?.home(BACK) }
   async commit(from, to, dragged = false) {
     const m = this.targets(from).filter(m => m.to === to); if (!m.length) return
     if (m[0].pre) { this.pre = [from, to]; this.clearSel(); this.paintPre(); play('tick'); return }
     let promo; if (m[0].promotion) { const p = this.map.get(from); if (dragged) p.home(BACK); promo = await this.askPromo(to, m[0].color); if (!promo) return this.clearSel(); dragged = false }
-    this.sel = null; this.root.classList.remove('picked'); this.dl.innerHTML = ''; this.onMove?.({ from, to, promotion: promo }, dragged)
+    this.sel = null; this.root.classList.remove('picked'); this.wipe(); this.scared = null; this.onMove?.({ from, to, promotion: promo }, dragged)
   }
   paintPre() { this.ml.querySelectorAll('.pm').forEach(e => e.remove()); if (this.pre) for (const s of this.pre) this.place(el('mk pm', this.ml), s) }
   cancelPre() { this.pre = null; this.paintPre() }

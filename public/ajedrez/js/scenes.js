@@ -16,4 +16,4 @@ export function rankUp(a, b) {
 }
 // Desfile de las seis piezas
 export function stageDone(name, next) { curtain('stagec', `<div class="parade">${'PNBRQK'.split('').map((t, i) => `<span style="--i:${i}">${pc('w' + t)}</span>`).join('')}</div><p>Etapa superada</p><h1>${esc(name)}</h1>${next ? `<p>Siguiente: ${esc(next)}</p>` : '<p>Has completado el camino</p>'}`, 5200, () => { 'PNBRQK'.split('').forEach((_, i) => setTimeout(() => play('combo', i * 2), 260 + i * 130)); buzz([20, 40, 20, 40, 20, 40, 90]) }) }
-export function streakUp(n, ice) { curtain('fire', `<div class="flame">${ic('flame')}<b>${n}</b></div><h1>${n} días seguidos</h1><p>${ice ? 'Ganas un protector: cubrirá un día que no puedas entrenar.' : 'Sigue así.'}</p>`, 4000, () => { play('win'); buzz([30, 40, 60]) }) }
+export function streakUp(n, ice) { curtain('fire', `<div class="flame">${ic('flame', 'fill')}<b>${n}</b></div><h1>${n} días seguidos</h1><p>${ice ? 'Ganas un protector: cubrirá un día que no puedas entrenar.' : 'Sigue así.'}</p>`, 4000, () => { play('win'); buzz([30, 40, 60]) }) }

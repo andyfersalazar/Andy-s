@@ -5,14 +5,14 @@ import * as E from './engine.js'
 import './play.js'; import './mail.js'; import './review.js'; import './train.js'; import './armar.js'; import './learn.js'; import { recap } from './home.js'
 import { rankUp, stageDone, streakUp } from './scenes.js'
 import { fresh, closePlan } from './path.js'
-$('#nav').innerHTML = TABS.map(t => `<a href="#${t}">${ic(t)}<span>${t[0].toUpperCase() + t.slice(1)}</span></a>`).join('')
+$('#nav').innerHTML = TABS.map(t => `<a href="#${t}"><b>${ic(t)}${ic(t, 'fill')}</b><span>${t[0].toUpperCase() + t.slice(1)}</span></a>`).join('')
 let nested = false
 onReward(({ up, won, first, ice, from }) => {
-  if (up) up.piece !== from.piece ? setTimeout(() => rankUp(from, up), 1400) : setTimeout(() => { play('win'); toast(`${pc('w' + up.piece)}Nuevo nivel: ${up.name}`, '', 3400) }, 900)
+  if (up) up.piece !== from.piece ? setTimeout(() => rankUp(from, up), 1400) : setTimeout(() => { play('win'); toast(`${ic(up.piece)}Nuevo nivel: ${up.name}`, '', 3400) }, 900)
   const n = first ? streak() : 0; if (n === 3 || (n && n % 7 === 0) || n === 30 || n === 100) setTimeout(() => streakUp(n, ice), 1500)
   const f = fresh(); if (f) setTimeout(() => stageDone(f.s.name, f.next?.name), 1600)
   if (!nested) { nested = true; if (closePlan()) setTimeout(() => { play('win'); toast(`${ic('check')}Plan del día completo. +30 XP`, '', 3400) }, 2400); nested = false }
-  won.forEach((a, i) => setTimeout(() => { play('star'); toast(`${ic('star')}Logro: ${a[1]}`, '', 3400) }, 1500 + i * 700))
+  won.forEach((a, i) => setTimeout(() => { play('star'); toast(`${ic('star', 'fill')}Logro: ${a[1]}`, '', 3400) }, 1500 + i * 700))
 })
 const start = () => show(location.hash.slice(1) || 'hoy')
 await Promise.race([look(), new Promise(r => setTimeout(r, 1500))]); const saved = guard(); start()
