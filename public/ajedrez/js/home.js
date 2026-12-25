@@ -1,7 +1,7 @@
 // Hoy, perfil y apariencia
 import { Board } from './board.js'
 import { S, save, streak, level, daysAgo, day, week, weak, note, ACH, setLevel, reset, backup, restore, reward } from './store.js'
-import { register, go, $, ic, btn, bar, pc, esc, sheet, closeSheet, toast, BOARDS, SETS, ACCENTS, loadSet, uri, look, setLook, copy, refresh } from './ui.js'
+import { patch, register, go, $, ic, btn, bar, pc, esc, sheet, closeSheet, toast, BOARDS, SETS, ACCENTS, loadSet, uri, look, setLook, copy, refresh } from './ui.js'
 import { play, buzz } from './fx.js'
 import { daily, solver, tag } from './train.js'
 import { plan } from './path.js'
@@ -54,13 +54,13 @@ register('estilo', v => {
   const s = S.set, two = (b, x = '') => `<i class="two" style="--l:${BOARDS[b][1]};--d:${BOARDS[b][2]}">${x}</i>`, seg = (k, L) => `<div class="seg">${L.map(([x, n]) => `<button class="${String(s[k]) === String(x) ? 'on' : ''}" aria-pressed="${String(s[k]) === String(x)}" data-a="set:${k}:${x}">${n}</button>`).join('')}</div>`, tog = (k, n) => `<button class="tog" role="switch" aria-checked="${!!s[k]}" data-a="tog:${k}"><span>${n}</span><i></i></button>`; let b
   const sw = (a, on, inner, n, c = '') => `<button class="sw ${on ? 'on' : ''} ${c}" aria-pressed="${on}" data-a="${a}">${inner}${n}</button>`
   v.innerHTML = `<div><div class="top"><button class="ibtn" data-a="back" aria-label="Volver">${ic('back')}</button><div class="ttl">Apariencia</div><span style="width:34px"></span></div><div class="prev"><div class="bw"></div></div><div class="opt"></div></div>`
-  const draw = () => $('.opt', v).innerHTML = `<p class="lab">Tema</p>${seg('theme', [['light', 'Claro'], ['dark', 'Oscuro'], ['auto', 'Automático']])}
+  const draw = () => patch($('.opt', v), `<p class="lab">Tema</p>${seg('theme', [['light', 'Claro'], ['dark', 'Oscuro'], ['auto', 'Automático']])}
   <p class="lab">Ambientes</p><div class="grid">${Object.entries(MIX).map(([k, m]) => sw('mix:' + k, s.board === m[1] && s.pieces === m[2] && s.accent === m[3], two(m[1], `<img alt="" data-s="${m[2]}:bN">`), m[0])).join('')}</div>
   <p class="lab">Piezas</p><div class="grid">${Object.entries(SETS).map(([k, n]) => sw('set:pieces:' + k, s.pieces === k, `<i><img alt="" data-s="${k}:wN"></i>`, n, 'ps')).join('')}</div>
   <p class="lab">Tablero</p><div class="grid">${Object.entries(BOARDS).map(([k, x]) => sw('set:board:' + k, s.board === k, two(k), x[0])).join('')}</div>
   <p class="lab">Color</p><div class="grid">${Object.entries(ACCENTS).map(([k, x]) => sw('set:accent:' + k, s.accent === k, `<i class="dotc" style="background:${document.documentElement.dataset.ui === 'dark' ? x[2] : x[1]}"></i>`, x[0])).join('')}</div>
   <p class="lab">Velocidad de las piezas</p>${seg('speed', [['0.7', 'Pausada'], ['1', 'Natural'], ['1.6', 'Rápida']])}
-  <p class="lab">Detalles</p>${tog('veta', 'Veta de madera')}${tog('coords', 'Coordenadas')}${tog('evalbar', 'Barra de ventaja con entrenador')}${tog('fx', 'Partículas')}${tog('talk', 'Frases de los rivales')}${tog('sound', 'Sonido')}${tog('haptic', 'Vibración')}`
+  <p class="lab">Detalles</p>${tog('veta', 'Veta de madera')}${tog('coords', 'Coordenadas')}${tog('evalbar', 'Barra de ventaja con entrenador')}${tog('fx', 'Partículas')}${tog('talk', 'Frases de los rivales')}${tog('sound', 'Sonido')}${tog('haptic', 'Vibración')}`)
   const imgs = () => v.querySelectorAll('img[data-s]').forEach(async e => { const [k, p] = e.dataset.s.split(':'); try { e.src = uri((await loadSet(k))[p]) } catch {} })
   const demo = new Chess('r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4'), mk = () => { $('.bw', v).innerHTML = ''; b = new Board($('.bw', v), { coords: s.coords }); b.set(demo.fen(), { animate: false }); b.onMove = (m, d) => { const x = demo.move(m); b.play(x, { dragged: d, check: demo.inCheck(), mate: demo.isCheckmate() }); demo.isGameOver() ? setTimeout(() => { demo.reset(); b.set(demo.fen()); b.setMoves(demo, 'both') }, 1200) : b.setMoves(demo, 'both') }; b.setMoves(demo, 'both') }
   mk(); draw(); imgs()

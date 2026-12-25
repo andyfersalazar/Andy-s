@@ -6,7 +6,7 @@ export let S = base()
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j?.v === 1) { if (!j.log && j.set?.pieces === 'moderna') j.set.pieces = 'tempo'; S = merge(S, j) } } catch {}
 let t = 0, remote = null, rt = 0
 const flush = () => { t = 0; try { localStorage.setItem(KEY, JSON.stringify(S)) } catch {} }
-export function save(now) { S.ts = Date.now(); if (now) { clearTimeout(t); flush() } else if (!t) t = setTimeout(flush, 250); if (remote && !rt) rt = setTimeout(push, 5000) }
+export function save(now) { S.ts = Date.now(); if (now) { clearTimeout(t); flush() } else if (!t) t = setTimeout(() => window.requestIdleCallback ? requestIdleCallback(flush, { timeout: 500 }) : flush(), 200); if (remote && !rt) rt = setTimeout(push, 5000) }
 addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => document.hidden && flush())
 async function push() { rt = 0; try { await remote.set({ json: JSON.stringify({ ...S, live: null, games: S.games.map((g, i) => i < 8 ? g : { ...g, rv: undefined }) }), xp: S.xp, ts: S.ts }) } catch {} }
 export async function sync(onLoad) {

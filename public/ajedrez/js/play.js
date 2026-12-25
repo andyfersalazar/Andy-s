@@ -1,6 +1,7 @@
 // Partida: contra un rival, a tu medida o dos jugadores en el mismo teléfono
 import { Chess } from './vendor/chess.js'
-import { Board } from './board.js'
+import { patch } from './ui.js'
+import { Board, quick } from './board.js'
 import { S, save, reward, expected, day, note, weak } from './store.js'
 import { register, go, swap, $, ic, btn, pc, esc, sheet, closeSheet, toast, say, count, layout, uci } from './ui.js'
 import { play, buzz, reduced } from './fx.js'
@@ -19,8 +20,8 @@ const cfg = () => S.set.play ||= { bot: S.on ? 'medida' : 'nilo', color: 'w', ti
 register('jugar', (v, P) => {
   const p = cfg(); if (P.rival) { p.bot = P.rival; p.mode = 'rated'; P.rival = null; save() }
   const draw = () => {
-    const b = bot(p.bot), L = S.live, M = mails(), x = v.scrollTop, bx = $('.bots', v)?.scrollLeft
-    v.innerHTML = `<div><div class="top"><h1>Jugar</h1><span class="pill num" title="Tu Elo">${ic('chart')}${S.rating}</span></div>
+    const b = bot(p.bot), L = S.live, M = mails(), first = !v.firstChild
+    patch(v, `<div><div class="top"><h1>Jugar</h1><span class="pill num" title="Tu Elo">${ic('chart')}${S.rating}</span></div>
     ${L ? `<button class="next" data-a="resume" style="margin-bottom:22px">${L.mode === 'two' ? `<span class="av">${ic('two')}</span>` : avatar(bot(L.bot))}<span class="g"><h3>Continuar partida</h3><p>${L.mode === 'two' ? 'Dos jugadores' : esc(bot(L.bot).name)} · jugada ${Math.floor(L.san.length / 2) + 1}</p></span>${ic('play')}</button>` : ''}
     <div class="bots" role="radiogroup" aria-label="Rival">${[bot('medida'), ...BOTS].map(b => `<button class="bot ${b.id === p.bot ? 'on' : ''}" role="radio" aria-checked="${b.id === p.bot}" data-a="bot:${b.id}">${S.beat[b.id] && b.id !== 'medida' ? `<span class="won" aria-label="Vencido">${ic('crown')}</span>` : ''}${avatar(b)}<span><h3>${b.name}</h3><span class="mut num sm">${b.elo}</span></span></button>`).join('')}</div>
     <p class="mut" style="margin-top:4px">${b.d}</p>
@@ -31,8 +32,8 @@ register('jugar', (v, P) => {
     ${btn('start', 'Jugar', 'pri wide')}
     <div class="sec"><h2>Más formas de jugar</h2></div><div class="modes">
     <button class="mode" data-a="two">${ic('two')}<h3>Dos jugadores</h3><p>En el mismo teléfono</p></button><button class="mode" data-a="mail">${ic('send')}<h3>Por mensaje</h3><p>Con un amigo, por turnos</p></button><button class="mode" data-a="rush">${ic('bolt')}<h3>Contrarreloj</h3><p>${S.puz.rush ? 'Récord: ' + S.puz.rush : '3 minutos, 3 vidas'}</p></button><button class="mode" data-a="go:revision">${ic('chart')}<h3>Analizar</h3><p>Tablero libre o PGN</p></button></div>
-    ${M.length ? `<div class="sec"><h2>Con amigos</h2></div>${M.map(m => `<button class="li" data-a="mg:${m.id}"><span class="av">${pc(m.me + 'K')}</span><span class="g"><h3>${m.end ? 'Terminada' : m.mine ? 'Te toca' : 'Esperando respuesta'}</h3><p>Jugada ${Math.floor(m.n / 2) + 1}</p></span>${ic('next', 'sml')}</button>`).join('')}` : ''}</div>`
-    v.scrollTop = x; if (bx != null) $('.bots', v).scrollLeft = bx; else $('.bot.on', v)?.scrollIntoView({ inline: 'center', block: 'nearest' })
+    ${M.length ? `<div class="sec"><h2>Con amigos</h2></div>${M.map(m => `<button class="li" data-a="mg:${m.id}"><span class="av">${pc(m.me + 'K')}</span><span class="g"><h3>${m.end ? 'Terminada' : m.mine ? 'Te toca' : 'Esperando respuesta'}</h3><p>Jugada ${Math.floor(m.n / 2) + 1}</p></span>${ic('next', 'sml')}</button>`).join('')}` : ''}</div>`)
+    if (first) requestAnimationFrame(() => { const e = $('.bot.on', v); if (e) e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.clientWidth / 2 + e.offsetWidth / 2 })
   }; draw(); E.boot()
   const begin = f => S.live && S.live.san.length > 1 ? sheet(`<h2>Tienes una partida a medias</h2><p class="mut" style="margin:8px 0 20px">Si empiezas otra, se perderá.</p><div class="stack">${btn('yes', 'Empezar otra', 'pri wide')}${btn('resume', 'Continuar la anterior', 'wide')}</div>`, { yes: () => { closeSheet(true); f() }, resume: () => go('partida') }) : f()
   return { acts: { bot: id => { p.bot = id; save(); draw() }, guide: k => { S.set.guide = k; save(); draw() }, set: a => { const [k, x] = a.split(':'); p[k] = x; save(); draw() }, resume: () => go('partida'), start: () => begin(() => newGame()), two: () => begin(() => newGame({ mode: 'two' })), rush: () => go('tactica', { mode: 'rush' }), mg: id => go('correo', { id }), mail: () => sheet(`<h2>Jugar por mensaje</h2><p class="mut" style="margin:8px 0 20px">Cada jugada se envía por WhatsApp o el chat que uses. Sin cuentas y sin prisa.</p><div class="stack">${btn('new', 'Empezar una partida', 'pri wide')}${btn('code', 'Abrir una jugada recibida', 'wide')}</div>`, { new: () => go('correo', {}), code: () => askCode() }) } }
@@ -54,29 +55,32 @@ export const es = san => san.replace(/[NBRQK]/g, x => ES[x])
 register('partida', (v) => {
   const L = S.live; if (!L) { queueMicrotask(() => swap('jugar')); return }
   const two = L.mode === 'two', coach = L.mode === 'coach', B = bot(L.bot), c = new Chess(), inc = +(L.tc.split('+')[1] || 0) * 1000, timed = L.tc !== '0', opp = L.me === 'w' ? 'b' : 'w'
-  for (const m of L.san) c.move(m)
+  const H = L.san.map(m => c.move(m)), wide = matchMedia('(min-width:900px)') // H: jugadas ya resueltas, para no rehacer la partida cada vez
   const who = (k, o) => `<div class="who">${o ? (two ? `<span class="av">${pc('bK')}</span>` : avatar({ ...B })) : `<span class="av">${pc(L.me + 'K')}</span>`}<div class="g"><b>${o ? (two ? 'Negras' : esc(B.name)) : two ? 'Blancas' : 'Tú'}</b>${two ? '' : ` <span class="mut num sm">${o ? L.elo : S.rating}</span>`}${o ? '<span class="think" hidden><i></i><i></i><i></i></span>' : ''}<div class="took" data-k="${k}"></div></div>${timed ? `<span class="clock" data-c="${k}"></span>` : ''}</div>`
   const show = () => S.set.guide !== 'ask', solo = coach && !timed // sin reloj, el rival va en la cabecera y todo el espacio es del entrenador
   layout(v, { title: two ? 'Dos jugadores' : 'Puntuada', head: solo ? `<div class="ttl rv">${avatar({ ...B })}<b>${esc(B.name)}</b><span class="num">${L.elo}</span><span class="think" hidden><i></i><i></i><i></i></span></div>` : coach ? '<div class="ttl">Con entrenador</div>' : '', right: coach && canSpeak() ? `<button class="ibtn" data-a="voice" aria-label="Voz del entrenador" aria-pressed="${!!S.set.voice}">${ic(S.set.voice ? 'vol' : 'mute')}</button>` : '', chrome: solo ? 336 : coach ? 436 : 330, ev: coach && S.set.evalbar, pre: solo ? '' : who(opp, true), post: solo ? '' : who(L.me, false),
     side: `<div class="moves" aria-label="Jugadas"></div><div class="coach" aria-live="polite"></div><div class="acts">${two || coach ? `<button class="act" data-a="undo">${ic('undo')}Deshacer</button>` : ''}${coach ? `<button class="act" data-a="hint">${show() ? ic('play') + 'Mostrar' : ic('hint') + 'Pista'}</button><button class="act" data-a="plan">${ic('plan')}Posición</button><button class="act" data-a="more">${ic('dots')}Más</button>` : `<button class="act" data-a="flip">${ic('flip')}Girar</button>${two ? '' : `<button class="act" data-a="draw">${ic('two')}Tablas</button>`}<button class="act" data-a="resign">${ic('flag')}Rendirse</button>`}</div>` })
   const board = new Board($('.bw', v), { white: L.me === 'w', coords: S.set.coords, onSay: say, onMove: mine }), over = () => !!L.end
   let gen = 0, before = null, tick = null, t0 = 0, hintN = 0, lowAt = 0, hold = false
-  const msg = (t, b = '') => tell(t, '', '', b), last = () => { const h = c.history({ verbose: true }).at(-1); return h ? [h.from, h.to] : null }
+  const msg = (t, b = '') => tell(t, '', '', b), last = () => { const h = H.at(-1); return h ? [h.from, h.to] : null }
   board.preOn = !two; board.set(c.fen(), { animate: false, last: last() }); if (c.inCheck()) board.check(c.findPiece({ type: 'k', color: c.turn() })[0]); if (L.fresh) { delete L.fresh; board.deal(); play('start'); setTimeout(() => !over() && talk('hi'), 700) }
   const paint = () => {
-    const t = took(c); v.querySelectorAll('.took').forEach(e => e.innerHTML = t[e.dataset.k]); const h = c.history(), m = $('.moves', v)
-    m.innerHTML = h.map((s, i) => (i % 2 ? '' : `<span>${i / 2 + 1}.</span>`) + `<button tabindex="-1" class="${i === h.length - 1 ? 'on' : ''}">${es(s)}</button>`).join(''); m.scrollLeft = 1e6
+    const tk = v.querySelectorAll('.took'), h = L.san, m = $('.moves', v); if (tk.length) { const t = took(c); tk.forEach(e => { const x = t[e.dataset.k]; if (e._x !== x) e.innerHTML = e._x = x }) }
+    const one = (s, i) => (i % 2 ? '' : `<span>${i / 2 + 1}.</span>`) + `<button tabindex="-1" class="${i === h.length - 1 ? 'on' : ''}">${es(s)}</button>`
+    if (!solo || wide.matches) { if (m._n && h.length === m._n + 1) { $('.on', m)?.classList.remove('on'); m.insertAdjacentHTML('beforeend', one(h.at(-1), h.length - 1)) } else m.innerHTML = h.map(one).join(''); m._n = h.length; requestAnimationFrame(() => m.scrollLeft = 1e6) }
     const u = $('[data-a=undo]', v); if (u) u.disabled = !h.length || over(); for (const k of ['hint', 'plan']) { const hb = $(`[data-a=${k}]`, v); if (hb) hb.disabled = over() || hold || c.turn() !== L.me }
   }
   const clocks = () => { if (!timed) return; for (const k of 'wb') { const e = $(`[data-c=${k}]`, v), ms = Math.max(0, L.clk[k]), s = Math.ceil(ms / 1000); if (!e) continue; e.textContent = ms < 10000 ? (ms / 1000).toFixed(1) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; e.classList.toggle('on', c.turn() === k && !over()); e.classList.toggle('low', ms < 20000) } }
   const evbar = l => { const e = $('.ev i', v); if (e && l) { const w = E.winp(l.val) / 100; e.style.transform = `scaleY(${L.me === 'w' ? w : 1 - w})` } }
   if (timed) { t0 = performance.now(); tick = setInterval(() => { const n = performance.now(), d = n - t0; t0 = n; if (over() || hold || L.san.length < 2) return; const k = c.turn(); L.clk[k] -= d; if (L.clk[k] <= 0) { L.clk[k] = 0; clocks(); return finish(k === 'w' ? 'b' : 'w', 'Se acabó el tiempo') } if (k === L.me && L.clk[k] < 10000 && Math.ceil(L.clk[k] / 1000) !== lowAt) { lowAt = Math.ceil(L.clk[k] / 1000); play('tick') } clocks() }, 100) }
-  function apply(m, o = {}) { const mover = c.turn(), x = c.move(m); if (timed && L.san.length > 1) L.clk[mover] += inc; L.san.push(x.san); save(); board.play(x, { ...o, check: c.inCheck(), mate: c.isCheckmate() }); paint(); clocks(); return x }
+  function apply(m, o = {}) { const mover = c.turn(), x = c.move(m); H.push(x); if (timed && L.san.length > 1) L.clk[mover] += inc; L.san.push(x.san); save(); board.play(x, { ...o, check: c.inCheck(), mate: c.isCheckmate() }); paint(); clocks(); return x }
   // ---- entrenador ----
   // small: contexto · txt: idea principal · lines: jugadas explicadas (se tocan para verlas) · mood: gesto
-  let curr = null, mineTxt = '', wEnd = 50, bad = null, redo = false, map = null, lines = [], best = null, avoid = '', run = 0, idle = 0, demoing = 0, phase = isEnd(c) ? 2 : L.san.length > 24 ? 1 : 0
+  let blink = 0, curr = null, mineTxt = '', wEnd = 50, bad = null, redo = false, map = null, lines = [], best = null, avoid = '', run = 0, idle = 0, demoing = 0, phase = isEnd(c) ? 2 : L.san.length > 24 ? 1 : 0
   const ask1 = o => E.search({ depth: 12, time: 900, tag: 'coach', first: true, ...o }), sgn = L.me === 'w' ? 1 : -1, W = l => E.winp(l.val * sgn), wait = ms => new Promise(r => setTimeout(r, ms)), sq2 = u => [u.slice(0, 2), u.slice(2, 4)], low = t => t[0].toLowerCase() + t.slice(1)
-  if (coach) { $('.coach', v).innerHTML = `${FACE}<div class="tx"><p class="c0"></p><p class="c1"></p><div class="cl"></div><div class="ca"></div></div>`; board.onPick = s => look(s) }
+  // Deja pintar un fotograma entre cálculos para que el tablero nunca se congele
+  const breathe = () => window.scheduler?.yield ? scheduler.yield() : new Promise(r => setTimeout(r))
+  if (coach) { v.classList.add('ent'); blink = setInterval(() => { if (!document.hidden && !reduced()) $('.bl', v)?.animate([{ transform: 'none' }, { transform: 'scaleY(.08)' }, { transform: 'none' }], 170) }, 4300); $('.coach', v).innerHTML = `${FACE}<div class="tx"><p class="c0"></p><p class="c1"></p><div class="cl"></div><div class="ca"></div></div>`; board.onPick = s => look(s) }
   // Los ojos van a la casilla de la que se habla
   function look(s, mood) { const f = $('.face', v); if (!f) return; if (mood !== undefined) f.setAttribute('class', 'face ' + mood); let x = 0, y = 0; if (s) { const [a, b] = board.xy(s), h = Math.hypot(a - .5, 9 - b); x = (a - .5) / h * 5; y = -(9 - b) / h * 5 } $('.ey', f).style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` }
   const MARK = { g: 'check', r: 'close', t: 'flag' }
@@ -107,7 +111,7 @@ register('partida', (v) => {
         // Imprecisión: se ven la jugada hecha y la mejor, con una pausa para leerlo
         board.badge(m.to, 'inac', '?!'); tell(`${es(x.san)} se puede jugar, pero había algo mejor.`, '', '', '', [good1(prev, base.lines[0])], 'think'); board.arrows([[...sq2(base.best), 'g'], [m.from, m.to, 'r']]); pause = 2600; mineTxt = `En lugar de ${es(x.san)}, mejor ${es(sanOf(prev, base.best))}.`
       } else {
-        run++; const why = idea(prev, u), top = same && !book && c.moves().length > 3 && L.san.length > 6; board.arrows([[m.from, m.to, 'g']]); if (top) board.badge(m.to, 'best', '★'); if (redo || (top && run % 3 === 0)) play('good')
+        run++; const why = idea(prev, u), top = same && !book && quick(c).length > 3 && L.san.length > 6; board.arrows([[m.from, m.to, 'g']]); if (top) board.badge(m.to, 'best', '★'); if (redo || (top && run % 3 === 0)) play('good')
         tell(redo ? `Mucho mejor. ${why ? `Sirve para ${why}.` : 'Tu posición se sostiene.'}` : book ? `${esc(nm)}. ${why ? `Sirve para ${why}.` : ''}` : `${praise(top, run)} ${why ? `${es(x.san)} sirve para ${why}.` : ''}`, 'si', '', '', [], 'happy'); pause = show() ? 1500 : 1100
       }
       redo = false; if (c.isGameOver()) return end(); hold = true; if (timed && L.clk[L.me] < 60000) pause = 300; await wait(reduced() ? pause : pause / Math.max(1, S.set.speed)); if (g !== gen || over()) return; hold = false
@@ -128,8 +132,9 @@ register('partida', (v) => {
   }
   // Al llegar tu turno: lee la posición y la explica con una idea y uno o dos ejemplos señalados
   async function guide(r, g, lm) {
-    const A = r?.lines[0]; if (!A) return; best = A; const good = r.lines.filter(l => W(A) - W(l) < 5).map(l => l.pv[0]), fen = c.fen(), gain = W(A) - wEnd, mot = motif(fen, r.best), first = !L.said && L.san.length < 2, p = c.history({ verbose: true }).at(-1), hisIdea = p && idea(p.before, p.from + p.to + (p.promotion || ''), 'el'), his = [mineTxt, hisIdea ? `${es(p.san)}: quiere ${hisIdea}.` : ''].filter(Boolean).slice(-1)[0] || ''
-    const fl = !c.inCheck() && flip(fen), [t, M] = await Promise.all([fl ? E.search({ fen: fl, depth: 10, time: 400, tag: 'threat' }) : null, show() ? E.search({ fen, depth: 8, time: 700, multipv: Math.min(60, c.moves().length), tag: 'threat' }) : null]); if (g !== gen || over()) return
+    const A = r?.lines[0]; if (!A) return; best = A; const good = r.lines.filter(l => W(A) - W(l) < 5).map(l => l.pv[0]), fen = c.fen(), gain = W(A) - wEnd, mot = motif(fen, r.best), first = !L.said && L.san.length < 2, p = H.at(-1), hisIdea = p && idea(p.before, p.from + p.to + (p.promotion || ''), 'el'), his = [mineTxt, hisIdea ? `${es(p.san)}: quiere ${hisIdea}.` : ''].filter(Boolean).slice(-1)[0] || ''
+    const fl = !c.inCheck() && flip(fen), [t, M] = await Promise.all([fl ? E.search({ fen: fl, depth: 10, time: 400, tag: 'threat' }) : null, show() ? E.search({ fen, depth: 8, time: 700, multipv: Math.min(60, quick(c).length), tag: 'threat' }) : null]); if (g !== gen || over()) return
+    await breathe(); if (g !== gen || over()) return
     const th = t && threat(fen, t.lines[0], A.val, es), blunder = gain > 13 && mot && W(A) > 45 && L.san.length > 1; let head = '', kind = '', mood = '', small = his
     if (M) { map = new Map(M.lines.map(l => [l.pv[0], W(l)])); map.good = good; if (board.sel) board.select(board.sel, true) }
     if (first) { head = hello(weak(2)[0]?.t); small = '' }
@@ -143,11 +148,11 @@ register('partida', (v) => {
     if (!show()) { tell(head, kind, small, '', [], mood); if (th && !blunder) { board.arrows([[...sq2(th.u), 't']]); look(th.u.slice(2, 4)) } if (!th) idle = setTimeout(() => g === gen && c.turn() === L.me && !hold && !hintN && tell(ask(fen, r.best), '', '¿Dudas? Empieza por aquí'), 25000); return }
     // Preguntas sobran cuando ya se señala la respuesta
     if (!redo && /\?/.test(head)) head = say1(fen, A.pv[0])
-    const ls = [good1(fen, A)]; let T = null
+    await breathe(); if (g !== gen || over()) return; const ls = [good1(fen, A)]; let T = null; await breathe(); if (g !== gen || over()) return
     if (M && !redo) T = trap(fen, M.lines.filter(l => !(L.warn || []).includes(sanOf(fen, l.pv[0]))), (m, l) => l.pv.length && whyBad(fen, m, l, r.best, es), good)
     if (redo && bad) { const m = new Chess(fen).move(bad.san); ls.push({ k: 'r', u: m.from + m.to + (m.promotion || ''), pv: [m.from + m.to + (m.promotion || ''), ...bad.pv], txt: `<b>${es(m.san)}</b> ya sabes por qué no.` }) }
     else if (T) { const d = new Chess(T.m.after), q = await E.search({ fen: d.fen(), depth: 11, time: 350, tag: 'threat' }); if (g !== gen || over()) return; if (q && W(A) - W(q.lines[0]) >= 16) { const w = whyBad(fen, T.m, q.lines[0], r.best, es); if (!w.weak) { avoid = T.u; L.warn = [...(L.warn || []), T.m.san].slice(-4); ls.push({ k: 'r', u: T.u, pv: [T.u, ...q.lines[0].pv], txt: `Evita <b>${es(T.m.san)}</b>: ${low(w.txt).replace(/: vale/, ', que vale')}` }) } } }
-    tell(head, kind, small, '', ls, mood); if (!board.sel && !board.drag) draw1([...(th && !blunder ? [[...sq2(th.u), 't']] : []), ...good.slice(1, 2).filter(u => u !== avoid).map(u => [...sq2(u), 'h'])])
+    await breathe(); if (g !== gen || over()) return; tell(head, kind, small, '', ls, mood); if (!board.sel && !board.drag) draw1([...(th && !blunder ? [[...sq2(th.u), 't']] : []), ...good.slice(1, 2).filter(u => u !== avoid).map(u => [...sq2(u), 'h'])])
   }
   board.tint = u => { if (!map || !show()) return ''; if (map.good.includes(u)) return 'g'; const w = map.get(u); return w != null && Math.max(...map.values()) - w >= 20 ? 'r' : '' }
   const sanOf = (fen, m) => { try { return new Chess(fen).move(uci(m)).san } catch { return m } }
@@ -156,7 +161,7 @@ register('partida', (v) => {
     if (over()) return; if (c.isGameOver()) return end()
     if (two || c.turn() === L.me) {
       if (h) h.hidden = true; board.setMoves(c, c.turn()); const p = board.takePre(); if (p) return mine({ from: p.from, to: p.to, promotion: p.promotion && 'q' })
-      if (coach) { before = ask1({ fen: c.fen(), multipv: 3 }); const lm = c.history({ verbose: true }).at(-1); const li = lm && !redo && idea(lm.before, lm.from + lm.to + (lm.promotion || ''), 'el'); if (li) tell('', '', `${es(lm.san)}: quiere ${li}.`, '', [], 'think'); before.then(r => { if (g !== gen) return; evbar(r?.lines[0]); guide(r, g, lm) }) } else if (!$('.coach .c1', v)?.textContent) msg(two ? 'Pasad el teléfono después de cada jugada.' : 'Suerte.')
+      if (coach) { before = ask1({ fen: c.fen(), multipv: 3 }); const lm = H.at(-1); const li = lm && !redo && idea(lm.before, lm.from + lm.to + (lm.promotion || ''), 'el'); if (li) tell('', '', `${es(lm.san)}: quiere ${li}.`, '', [], 'think'); before.then(async r => { await breathe(); if (g !== gen) return; evbar(r?.lines[0]); guide(r, g, lm) }) } else if (!$('.coach .c1', v)?.textContent) msg(two ? 'Pasad el teléfono después de cada jugada.' : 'Suerte.')
       return
     }
     h.hidden = false; board.setMoves(null, L.me); board.side = L.me; const st = performance.now(); let mv = null
@@ -186,10 +191,10 @@ register('partida', (v) => {
     }, mate ? 2300 : 800)
     const rev = () => go('revision', { game: S.games.find(x => x.id === id) }); acts.review = rev
   }
-  const undo = n => { gen++; demoing++; board.onTap = null; map = null; avoid = ''; best = null; clearTimeout(idle); E.cancel(); while (n-- && L.san.length) { c.undo(); L.san.pop() } L.hints++; save(); $('.think', v) && ($('.think', v).hidden = true); board.badge(); board.set(c.fen(), { last: last() }); if (c.inCheck()) board.check(c.findPiece({ type: 'k', color: c.turn() })[0]); before = null; hintN = 0; play('move'); mineTxt = ''; hold = false; if (!redo) tell(''); turn() }
+  const undo = n => { gen++; demoing++; board.onTap = null; map = null; avoid = ''; best = null; clearTimeout(idle); E.cancel(); while (n-- && L.san.length) { c.undo(); H.pop(); L.san.pop() } L.hints++; save(); $('.think', v) && ($('.think', v).hidden = true); board.badge(); board.set(c.fen(), { last: last() }); if (c.inCheck()) board.check(c.findPiece({ type: 'k', color: c.turn() })[0]); before = null; hintN = 0; play('move'); mineTxt = ''; hold = false; if (!redo) tell(''); turn() }
   const acts = {
     undo: () => over() || undo(two ? 1 : c.turn() === L.me ? 2 : 1), retry: () => { demoing++; redo = true; undo(1) }, keep: () => { demoing++; hold = false; board.badge(); board.arrows([]); mineTxt = ''; tell('', '', 'Seguimos. Los errores también enseñan.'); turn() },
-    see: () => demo(c.fen(), bad.pv, 'Así te castiga', () => { board.badge(L.san.length && c.history({ verbose: true }).at(-1).to, bad.big ? 'blun' : 'mist', bad.big ? '??' : '?'); showBad() }),
+    see: () => demo(c.fen(), bad.pv, 'Así te castiga', () => { board.badge(L.san.length && H.at(-1).to, bad.big ? 'blun' : 'mist', bad.big ? '??' : '?'); showBad() }),
     line: i => { const l = lines[+i]; if (!l?.pv) return; const fen = hold ? bad.prev : c.fen(), keepL = lines, txt = curr; demo(fen, l.pv, l.k === 'r' ? 'Por qué no' : 'La idea', () => hold ? showBad() : resume(keepL, txt)) },
     voice: (_, b) => { S.set.voice = !S.set.voice; save(); b.innerHTML = ic(S.set.voice ? 'vol' : 'mute'); b.setAttribute('aria-pressed', S.set.voice); S.set.voice ? speak('De acuerdo. Te lo voy contando.') : speak('') },
     plan: async () => { if (over() || hold || c.turn() !== L.me) return; const g = gen, r = await ask1({ fen: c.fen(), multipv: 3 }); if (g !== gen || !r) return; const F = facts(c, L.me), seen = () => { L.hints++; $('.cand').innerHTML = r.lines.filter(l => W(r.lines[0]) - W(l) < 12).map((l, i) => `<div class="cd"><b>${es(sanOf(c.fen(), l.pv[0]))}</b><span>${(t => t[0].toUpperCase() + t.slice(1))(purpose(c.fen(), l.pv, es) || 'reforzar la posición')}</span></div>`).join('') }
@@ -199,6 +204,6 @@ register('partida', (v) => {
     draw: async () => { if (over() || c.turn() !== L.me) return toast('Ofrece tablas en tu turno'); const g = gen, r = await E.search({ fen: c.fen(), depth: 12, tag: 'coach', first: true }); if (g !== gen || !r) return; const s = r.lines[0].val * (L.me === 'w' ? 1 : -1); if (L.san.length > 40 && s > -40 && s < 90 || s >= 300) finish('d', 'Tablas de acuerdo'); else msg(`${esc(B.name)} prefiere seguir jugando.`) },
     resign: () => over() ? go('jugar') : sheet(`<h2>¿Rendirte?</h2><p class="mut" style="margin:8px 0 20px">${two ? `Se rinden las ${c.turn() === 'w' ? 'blancas' : 'negras'}.` : 'Muchos rivales fallan cuando van ganando.'}</p><div class="stack">${btn('close', 'Seguir jugando', 'ink wide')}${btn('yes', 'Rendirme', 'dan wide')}</div>`, { yes: () => { closeSheet(true); finish((two ? c.turn() : L.me) === 'w' ? 'b' : 'w', 'Rendición') } }),
   }
-  paint(); clocks(); turn()
-  return { acts, leave() { gen++; demoing++; clearTimeout(idle); if (S.set.voice) speak(''); clearInterval(tick); E.cancel(); save(true) } }
+  paint(); clocks(); const g0 = gen; requestAnimationFrame(() => setTimeout(() => g0 === gen && v.isConnected && turn())) // primero se ve el tablero
+  return { acts, leave() { clearInterval(blink); gen++; demoing++; clearTimeout(idle); if (S.set.voice) speak(''); clearInterval(tick); E.cancel(); save(true) } }
 })

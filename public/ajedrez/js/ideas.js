@@ -8,7 +8,9 @@ export const LESSON = { mate: 'mate', horquilla: 'horquilla', clavada: 'clavada'
 // ¿Se puede ganar material capturando esa pieza? (mira al atacante más barato y si hay defensa)
 export function hanging(c, k) { const e = opp(k); return all(c, k).filter(p => p.type !== 'k').map(p => { const A = c.attackers(p.square, e); if (!A.length) return null; const low = Math.min(...A.map(a => V[c.get(a).type])), D = c.attackers(p.square, k); return !D.length ? { ...p, free: true, by: A } : low < V[p.type] ? { ...p, free: false, by: A } : null }).filter(Boolean).sort((a, b) => V[b.type] - V[a.type]) }
 // Motivo táctico de una jugada
-export function motif(fen, u) {
+const memo = new Map()
+export function motif(fen, u) { const k = fen + u; if (memo.has(k)) return memo.get(k); if (memo.size > 160) memo.clear(); const r = motif1(fen, u); memo.set(k, r); return r }
+function motif1(fen, u) {
   const c = new Chess(fen), me = c.turn(), e = opp(me); let m; try { m = c.move(uci(u)) } catch { return null } if (c.isCheckmate()) { const back = m.to[1] === (me === 'w' ? '8' : '1') && 'rq'.includes(c.get(m.to).type); return { t: back ? 'pasillo' : 'mate', m, txt: 'es jaque mate' } }
   if (m.promotion) return { t: 'promocion', m, txt: 'corona' }
   const king = c.findPiece({ type: 'k', color: e })[0], ty = c.get(m.to).type

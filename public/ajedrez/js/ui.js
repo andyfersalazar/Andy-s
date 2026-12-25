@@ -7,6 +7,7 @@ const P = {
   hoy: 'M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM9.500 20v-6h5v6', jugar: 'M8 20h8M9 20c0-4 1.500-5 1.500-8h3c0 3 1.500 4 1.500 8M9 12h6M12 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8', aprender: 'M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500v13', perfil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.500 20c.8-3.500 3.800-5 7.500-5s6.700 1.500 7.500 5',
   ice: 'M12 3l7 3v5.500c0 4.500-3 7.700-7 9.500-4-1.800-7-5-7-9.500V6zM9 12l2.200 2.200L15.500 10', send: 'M4 12l16-8-6 16-3-6.500z', path: 'M7 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6M17 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M10 17h5a3.500 3.500 0 0 0 0-7H9a3 3 0 0 1 0-6h5',
   vol: 'M4 10v4h4l5 4V6l-5 4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', mute: 'M4 10v4h4l5 4V6l-5 4zM17 10l4 4M21 10l-4 4',
+  edit: 'M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500', erase: 'M9 20h11M5 14l8.500-8.500a2 2 0 0 1 2.800 0l2.700 2.700a2 2 0 0 1 0 2.800L10.500 19.500H8l-3-3a1.800 1.800 0 0 1 0-2.500M10 9l5.500 5.500',
   plan: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M15.500 8.500l-2 5-5 2 2-5z',
   back: 'M14.500 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', undo: 'M9 14l-5-5 5-5M4 9h10a6 6 0 0 1 0 12h-3', hint: 'M9.500 18h5M10.500 21h3M12 3a6 6 0 0 0-3.500 10.900c.7.6 1 1.100 1 2.100h5c0-1 .3-1.500 1-2.100A6 6 0 0 0 12 3', flip: 'M7 4v14M3.500 14.500L7 18l3.500-3.500M17 20V6M13.500 9.500L17 6l3.500 3.500', flag: 'M6 21V4M6 5h11l-2 4 2 4H6', next: 'M9.500 5l7 7-7 7', first: 'M17 5l-7 7 7 7M7 5v14', last: 'M7 5l7 7-7 7M17 5v14', style: 'M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200-.6-1.500.3-2.800 2-2.800H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10M7.500 11.500h.01M10.500 7.500h.01M15 8h.01', flame: 'M12 3c.5 3.500 5.500 5.500 5.500 11a5.500 5.500 0 0 1-11 0c0-2 1-3.500 2-4.500.3 1.500 1 2.200 1.700 2.500C10 9 10 6 12 3', check: 'M5 12.500l4.500 4.500L19 7.500', star: 'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z', bolt: 'M13 3L5 14h6l-1 7 8-11h-6z', target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 12h.01', repeat: 'M4 11a7 7 0 0 1 12-4l3 3M19 5v5h-5M20 13a7 7 0 0 1-12 4l-3-3M5 19v-5h5', chart: 'M4 19h16M5 15l4-5 4 3 6-8', two: 'M8.500 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 19c.4-3 2.500-4.500 5.500-4.500S13.600 16 14 19M15.500 11a3 3 0 0 0 0-6M17 14.700c2.300.4 3.700 1.800 4 4.300', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11', crown: 'M4 18h16M4.500 15L3 7l5 3.500L12 5l4 5.500L21 7l-1.500 8z', dots: 'M5 12h.01M12 12h.01M19 12h.01', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', trash: 'M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3', play: 'M7 4.500l12 7.500-12 7.500z', cap: 'M2 9l10-5 10 5-10 5zM6 11.500V16c2 2.500 10 2.500 12 0v-4.500', gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
 }
@@ -16,6 +17,14 @@ export const ring = (v, inner = '', c = '') => `<span class="rg ${c}" style="--v
 export const bar = v => `<span class="pbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, v))})"></i></span>`
 export const stars = n => `<span class="stars" aria-label="${n} de 3 estrellas">${[1, 2, 3].map(i => ic('star', i <= n ? 'on' : '')).join('')}</span>`
 export const pc = (id, c = '') => `<i class="im pcs ${id} ${c}" aria-hidden="true"></i>`
+
+// Actualiza un bloque tocando solo lo que cambia: sin reconstruir, sin parpadeo y sin perder el desplazamiento
+export function patch(el, html) { if (!el.firstChild) { el.innerHTML = html; return } const t = document.createElement('template'); t.innerHTML = html; kids(el, t.content) }
+function kids(a, b) {
+  const A = [...a.childNodes], B = [...b.childNodes]; for (let i = A.length - 1; i >= B.length; i--) A[i].remove()
+  B.forEach((y, i) => { const x = A[i]; if (!x) return a.append(y); if (x.nodeName !== y.nodeName) return x.replaceWith(y); if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; return }
+    for (const { name } of [...x.attributes]) if (name !== 'src' && !y.hasAttribute(name)) x.removeAttribute(name); for (const { name, value } of y.attributes) if (x.getAttribute(name) !== value) x.setAttribute(name, value); kids(x, y) })
+}
 
 // ---- pantallas ----
 const screens = {}; export const register = (name, fn) => screens[name] = fn

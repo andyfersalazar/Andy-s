@@ -15,7 +15,8 @@ class Piece {
   }
   draw(v) {
     const k = 1 + v.z * .15
-    this.e.style.transform = `translate3d(${(v.x * 100).toFixed(2)}%,${(v.y * 100).toFixed(2)}%,0)`
+    const t = `translate3d(${(v.x * 100).toFixed(2)}%,${(v.y * 100).toFixed(2)}%,0)`; if (t !== this.t) this.e.style.transform = this.t = t
+    const q = v.z + v.r * 7 + v.s * 131; if (q === this.q) return; this.q = q
     this.im.style.transform = `translateY(${(-v.z * 13).toFixed(2)}%) rotate(${v.r.toFixed(2)}deg) scale(${(k * (1 + v.s * .6)).toFixed(4)},${(k * (1 - v.s)).toFixed(4)})`
     this.sh.style.transform = `translate(${(v.z * 7).toFixed(1)}%,${(v.z * 9).toFixed(1)}%) scale(${(1 + v.z * .12).toFixed(3)})`
     this.sh.style.opacity = Math.min(1, .55 + v.z * .3).toFixed(2)
@@ -58,7 +59,7 @@ export class Board {
   at(x, y) { if (x < 0 || y < 0 || x > 7 || y > 7) return null; return this.white ? F[x] + (8 - y) : F[7 - x] + (y + 1) }
   place(e, s) { const [x, y] = this.xy(s); e.style.transform = `translate(${x * 100}%,${y * 100}%)`; return e }
   px(s) { const [x, y] = this.xy(s), w = this.root.clientWidth / 8; return [(x + .5) * w, (y + .5) * w] }
-  coords() { this.cl.innerHTML = ''; if (!this.showCoords) return; for (let i = 0; i < 8; i++) { const a = el(i % 2 ? 'lt' : 'dk', this.cl), b = el(i % 2 ? 'dk' : 'lt', this.cl); a.textContent = this.white ? F[i] : F[7 - i]; a.style.cssText = `left:${i * 12.5}%;top:100%`; b.textContent = this.white ? 8 - i : i + 1; b.style.cssText = `right:100%;top:${i * 12.5}%`; a.classList.add('fl'); b.classList.add('rk') } }
+  coords() { this.cl.innerHTML = ''; this.host.classList.toggle('hc', !!this.showCoords); if (!this.showCoords) return; for (let i = 0; i < 8; i++) { const a = el(i % 2 ? 'lt' : 'dk', this.cl), b = el(i % 2 ? 'dk' : 'lt', this.cl); a.textContent = this.white ? F[i] : F[7 - i]; a.style.cssText = `left:${i * 12.5}%;top:100%`; b.textContent = this.white ? 8 - i : i + 1; b.style.cssText = `right:100%;top:${i * 12.5}%`; a.classList.add('fl'); b.classList.add('rk') } }
   flip(w = !this.white) { if (w === this.white) return; this.white = w; this.clearSel(); this.coords(); for (const p of this.map.values()) p.home([240, 26]); this.last && this.mark(...this.last); this.paintPre(); this.chk && this.check(this.chk); this.arrows(this.arr || []); this.extra(this.ex || []) }
 
   // Coloca una posición; las piezas que coinciden se deslizan a su nuevo sitio
@@ -123,7 +124,7 @@ export class Board {
   }
 
   // ---- entrada ----
-  setMoves(chess, side) { this.side = side; this.dests = new Map(); if (chess && side) for (const m of chess.moves({ verbose: true })) { if (side !== 'both' && m.color !== side) break; const a = this.dests.get(m.from) || []; a.push(m); this.dests.set(m.from, a) } if (this.sel && !this.preSel) this.select(this.sel, true) }
+  setMoves(chess, side) { this.side = side; this.dests = new Map(); if (chess && side) for (const m of quick(chess)) { if (side !== 'both' && m.color !== side) break; const a = this.dests.get(m.from) || []; a.push(m); this.dests.set(m.from, a) } if (this.sel && !this.preSel) this.select(this.sel, true) }
   mine(s) { const p = this.map.get(s); if (!p || !this.side) return false; return this.side === 'both' ? this.dests.has(s) || [...this.dests.keys()].some(k => this.map.get(k)?.id[0] === p.id[0]) : p.id[0] === this.side }
   waiting() { return this.preOn && this.dests.size === 0 }
   targets(s) { return this.waiting() ? reach(this.map.get(s), s).map(to => ({ from: s, to, pre: true, captured: this.map.has(to) })) : this.dests.get(s) || [] }
@@ -151,8 +152,8 @@ export class Board {
     const d = this.drag; if (!d || e.pointerId !== d.id) return
     if (!d.on) { if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < (d.touch ? 6 : 3)) return; d.on = true; this.root.classList.add('dragging') }
     const [fx, fy] = this.sqOf(e), p = this.map.get(d.s); if (!p) return this.abort()
-    p.stop(); const tilt = Math.max(-6, Math.min(6, (fx - d.px) * 18)); d.px = fx
-    if (reduced()) p.o.set({ x: fx - .5, y: fy - .5 - (d.touch ? .55 : 0), z: d.touch ? 3 : 1.4 }); else p.o.go({ x: fx - .5, y: fy - .5 - (d.touch ? .55 : 0) }, FOLLOW).go({ z: d.touch ? 2.6 : 1.1 }, PICK).go({ r: tilt }, [150, 24])
+    const X = fx - .5, Y = fy - .5 - (d.touch ? .55 : 0); p.stop(); const tilt = Math.max(-6, Math.min(6, (fx - d.px) * 18)); d.px = fx
+    if (reduced()) p.o.set({ x: fx - .5, y: fy - .5 - (d.touch ? .55 : 0), z: d.touch ? 3 : 1.4 }); else { if (d.lx != null) { p.o.v.x += X - d.lx; p.o.v.y += Y - d.ly } d.lx = X; d.ly = Y; p.o.go({ x: X, y: Y }, FOLLOW).go({ z: d.touch ? 2.6 : 1.1 }, PICK).go({ r: tilt }, [150, 24]) } // va pegada al dedo; el resorte solo absorbe el salto inicial
     const over = this.at(Math.floor(fx), Math.floor(fy)); if (over !== d.over) { d.over = over; const ok = over && this.targets(d.s).some(m => m.to === over); this.ring.classList.toggle('on', !!ok); this.ring.classList.toggle('mal', ok && this.tint?.(d.s + over) === 'r'); if (ok) { this.place(this.ring, over); play('tick'); buzz(4) } }
   }
   up(e) {
@@ -191,6 +192,9 @@ export class Board {
   }
 }
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888'
+// Jugadas legales sin notación ni FEN: unas diez veces más rápido que moves({ verbose: true })
+const alg = q => F[q & 15] + (8 - (q >> 4))
+export const quick = c => c._moves({ legal: true }).map(m => ({ color: m.color, piece: m.piece, from: alg(m.from), to: alg(m.to), captured: m.captured, promotion: m.promotion }))
 export function kingOf(map, c) { for (const [s, p] of map) if (p.id === c + 'K') return s }
 function reach(p, s) {
   if (!p) return []; const x = sqx(s), y = +s[1] - 1, t = p.id[1], w = p.id[0] === 'w', out = [], add = (a, b) => { if (a >= 0 && b >= 0 && a < 8 && b < 8) { out.push(F[a] + (b + 1)); return true } }

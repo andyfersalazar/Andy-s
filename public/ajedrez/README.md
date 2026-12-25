@@ -9,6 +9,7 @@ Aplicación web móvil para jugar y aprender ajedrez. JavaScript modular sin dep
 | `js/engine.js` | Stockfish 10 (rivales, arranque inmediato) y Stockfish 18 ligero (análisis), niveles de fuerza y estilos de juego |
 | `js/ideas.js` | Explica jugadas con hechos comprobables y les asigna un tema |
 | `js/coach.js` | Entrenador: ideas, amenazas, jugadas que evitar, preguntas, planes, voz y radiografía de la posición |
+| `js/armar.js` | Editor de posiciones y resolución de ejercicios propios comprobados con el motor |
 | `js/path.js` | Camino por etapas y plan del día según los fallos |
 | `js/mail.js` | Partidas por mensaje: las jugadas viajan en el enlace, sin servidor |
 | `js/scenes.js` | Celebraciones a pantalla completa |

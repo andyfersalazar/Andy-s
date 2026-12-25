@@ -21,6 +21,7 @@ class Motor {
     const m = /^info .*?depth (\d+) .*?multipv (\d+) score (cp|mate) (-?\d+) .*?pv (.+)/.exec(l); if (!m || /(upper|lower)bound/.test(l) || c.dead) return
     const s = c.fen.split(' ')[1] === 'b' ? -1 : 1, v = +m[4], cp = m[3] === 'cp' ? v : v > 0 ? 10000 - v : -10000 - v
     c.L[m[2] - 1] = { depth: +m[1], mate: m[3] === 'mate' ? v * s : null, val: cp * s, pv: m[5].trim().split(' ') }
+    if (c.mate && +m[2] === 1 && m[3] === 'mate' && Math.abs(v) <= c.mate && !c.met) { c.met = 1; this.w.postMessage('stop') } // mate pedido ya encontrado
     if (c.info && +m[2] === 1) c.info(c.L)
   }
   next() {

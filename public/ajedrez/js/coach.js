@@ -123,14 +123,15 @@ export const again = (log, th) => { const k = log.filter(x => x.theme === th).le
 
 // La jugada tentadora que conviene evitar: natural a la vista, mala de verdad y con un motivo que se pueda enseñar
 export function trap(fen, lines, why, good) {
-  const c = new Chess(fen), me = c.turn(), s = me === 'w' ? 1 : -1, top = lines[0].val * s, out = []
+  const c = new Chess(fen), me = c.turn(), s = me === 'w' ? 1 : -1, top = lines[0].val * s, from = good.map(g => g.slice(0, 2)), out = []
   for (const l of lines) {
-    const u = l.pv[0]; if (good.includes(u) || top - l.val * s < 180) continue; const d = new Chess(fen), m = d.move(uci(u)); if (d.isGameOver()) continue
-    const w = why(m, { ...l, pv: l.pv.slice(1) }); if (!w || w.weak) continue
-    const hit = all(d, opp(me)).some(p => p.type !== 'k' && V[p.type] > V[m.piece] && d.attackers(p.square, me).includes(m.to))
-    out.push([(d.inCheck() ? 4 : 0) + (m.captured ? 3 + V[m.captured] / 3 : 0) + (hit ? 2.5 : 0) + (CEN.includes(m.to) ? 1.5 : 0) + ('nb'.includes(m.piece) && !'ah'.includes(m.to[0]) ? 1 : 0) + (good.some(g => g.slice(0, 2) === m.from) ? 1.2 : 0) - (m.piece === 'k' ? 3 : 0), { u, m, l, w }])
+    const u = l.pv[0], drop = top - l.val * s; if (drop < 180 || good.includes(u)) continue; const p = c.get(u.slice(0, 2)), to = u.slice(2, 4), x = c.get(to)
+    out.push([(x ? 3 + V[x.type] / 3 : 0) + (CEN.includes(to) ? 1.5 : 0) + ('nb'.includes(p.type) && !'ah'.includes(to[0]) ? 1 : 0) + (from.includes(u.slice(0, 2)) ? 1.2 : 0) - (p.type === 'k' ? 3 : 0), l, p])
   }
-  return out.sort((a, b) => b[0] - a[0])[0]?.[1] || null
+  // Lo caro (jaques, ataques y motivo) solo se mira en las más vistosas
+  const near = out.sort((a, b) => b[0] - a[0]).slice(0, 7).map(([q, l, p]) => { const m = c.move(uci(l.pv[0])); q += (c.inCheck() ? 4 : 0) + (all(c, opp(me)).some(t => t.type !== 'k' && V[t.type] > V[p.type] && c.attackers(t.square, me).includes(m.to)) ? 2.5 : 0); const end = c.isGameOver(); c.undo(); return end ? null : [q, l, m] }).filter(Boolean).sort((a, b) => b[0] - a[0])
+  for (const [, l, m] of near.slice(0, 4)) { const w = why(m, { ...l, pv: l.pv.slice(1) }); if (w && !w.weak) return { u: l.pv[0], m, l, w } }
+  return null
 }
 
 // Lectura en voz alta: la notación se convierte en palabras
