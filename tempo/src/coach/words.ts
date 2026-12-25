@@ -6,6 +6,7 @@ const FEM = [false, false, false, false, true, true, false];
 export const nameOf = (p: Piece): string => NAMES[p & 7];
 export const isFem = (p: Piece): boolean => FEM[p & 7];
 export const el = (p: Piece): string => (isFem(p) ? 'la ' : 'el ') + nameOf(p);
+export const del = (p: Piece): string => (isFem(p) ? 'de la ' : 'del ') + nameOf(p);
 export const un = (p: Piece): string => (isFem(p) ? 'una ' : 'un ') + nameOf(p);
 export const tu = (p: Piece): string => 'tu ' + nameOf(p);
 export const suelto = (p: Piece): string => (isFem(p) ? 'suelta' : 'suelto');

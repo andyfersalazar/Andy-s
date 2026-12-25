@@ -18,7 +18,7 @@ const LABEL: Record<string, [string, IconName]> = { hoy: ['Hoy', 'sun'], jugar: 
 
 function App(): JSX.Element {
   const r = route.value, S = screen.value ?? Hoy, tab = r.name === 'rival' ? 'jugar' : r.name, full = !(TABS as readonly string[]).includes(tab) || !state.value.intro;
-  useEffect(() => { document.documentElement.className = [full ? 'notabs' : '', ['partida', 'revision', 'ejercicios', 'maestra', 'apertura', 'leccion', 'amigo', 'final'].includes(r.name) ? 'wide' : ''].join(' ').trim(); }, [full, r.name]);
+  useEffect(() => { document.documentElement.className = [full ? 'notabs' : '', ['partida', 'revision', 'ejercicios', 'maestra', 'apertura', 'leccion', 'amigo', 'final', 'editor'].includes(r.name) ? 'wide' : ''].join(' ').trim(); }, [full, r.name]);
   return (
     <>
       <main id="main" tabIndex={-1}><S arg={r.arg} key={r.name + (r.name === 'rival' ? '' : r.arg)} /></main>

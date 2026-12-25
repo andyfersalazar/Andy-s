@@ -1,0 +1,59 @@
+{
+  "fecha": "2026-12-25",
+  "nuevo": {
+    "primeraSenal": 292,
+    "primeraSenalPeor": 396,
+    "utilizable": 694,
+    "utilizablePeor": 698
+  },
+  "conProgreso": {
+    "primeraSenal": 272,
+    "primeraSenalPeor": 336,
+    "utilizable": 1096,
+    "utilizablePeor": 1126
+  },
+  "siguientes": {
+    "primeraSenal": 180,
+    "utilizable": 355,
+    "utilizablePeor": 373
+  },
+  "sinConexion": "abre, navega y juega",
+  "fluidez": {
+    "jugadas": {
+      "fotogramas": 203,
+      "fps": 59.1,
+      "peor": 33.3,
+      "masDe34": 0
+    },
+    "arrastre": {
+      "fotogramas": 194,
+      "fps": 60,
+      "peor": 16.8,
+      "masDe34": 0
+    },
+    "menus": {
+      "fotogramas": 99,
+      "fps": 60,
+      "peor": 16.8,
+      "masDe34": 0
+    },
+    "pantallas": {
+      "fotogramas": 139,
+      "fps": 60,
+      "peor": 16.8,
+      "masDe34": 0
+    },
+    "total": {
+      "fotogramas": 635,
+      "fps": 59.7,
+      "peor": 33.3,
+      "masDe34": 0
+    }
+  },
+  "entrenador": {
+    "condiciones": "sin límite de CPU disponible (EEXIST)",
+    "consejos": 15,
+    "mediana": 332,
+    "peor": 441
+  }
+}

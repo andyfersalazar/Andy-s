@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Position, moveToUci, parseSan, uciToMove } from '../../src/core/chess';
-import { advise, findCause, judge, type Judgement } from '../../src/coach/advise';
+import { advise, findCause, judge, whyBad, whyGood, type Judgement } from '../../src/coach/advise';
 import { moveWords } from '../../src/coach/words';
 import { Searcher } from '../../src/engine/search';
 import { RIVALS, rivalById } from '../../src/rivals/rivals';
@@ -22,6 +22,21 @@ test('entrenador: ve el mate del pastor y lo detiene', () => {
 test('entrenador: recomienda la captura gratis y explica por qué', () => {
   const a = advise(s, START, seq('e4 e5 Nf3 Nc6 Bc4 Qg5'))!;
   assert.equal(moveToUci(a.best.move), 'f3g5'); assert.match(a.why, /dama/);
+});
+test('entrenador: reconoce una defensa y habla bien al salvar una pieza', () => {
+  assert.match(advise(s, START, seq('e4 e5 Qh5 Nc6'))!.intent, /Defiende su peón de e5, que estabas atacando/);
+  const a = advise(s, START, seq('e4 e5 Qh5 Nf6'))!; assert.equal(moveToUci(a.best.move), 'h5e5'); assert.match(a.why, /pones a salvo tu dama/); assert.doesNotMatch(a.why, /tu de/);
+});
+test('entrenador: no inventa defensores ni confunde un cambio con un regalo', () => {
+  const b = advise(s, START, seq('e4 e5 Bc4 Be7 d4 Nf6'))!, w = whyGood(new Position('rnbqk2r/ppppbppp/5n2/4p3/2BPP3/8/PPP2PPP/RNBQK1NR w KQkq - 1 4'), b.scored.find(l => moveToUci(l.move) === 'd4e5') ?? b.best, null);
+  assert.doesNotMatch(w, /defensor/); assert.match(advise(s, START, seq('e4 e5 Bc4 Be7'))!.why + whyGood(new Position('rnbqk1nr/ppppbppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3'), { move: uciToMove(new Position('rnbqk1nr/ppppbppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3'), 'd1h5'), score: 40, pv: [] }, null), /Amenaza mate con dama toma en f7/);
+  const p = new Position('3qk3/8/8/8/8/8/8/3QK2R w K - 0 1'), m = uciToMove(p, 'd1d8'), q = p.clone(); q.make(m);
+  assert.match(whyBad(p, m, [uciToMove(q, 'e8d8')], 300, { move: uciToMove(p, 'h1h8'), score: 900, pv: [] }).text, /Solo cambia las damas/);
+});
+test('causa: no culpa a un error que ya se había compensado', () => {
+  const j = (ply: number, before: number, after: number, lossW: number) => ({ ply, before, after, lossW }) as Judgement;
+  assert.equal(findCause([j(8, 600, 150, 0.27), j(18, 300, -90, 0.35), j(20, -90, -250, 0.14)], 24, -300)?.ply, 18);
+  assert.equal(findCause([j(8, 600, 150, 0.27), j(10, 150, 120, 0.02)], 12, -200), null);
 });
 test('juicio: dejar la dama es grave, desarrollarse no', () => {
   const m = seq('e4 e5'), p = new Position(); m.forEach(x => p.make(x));

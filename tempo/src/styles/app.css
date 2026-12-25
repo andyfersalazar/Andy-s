@@ -11,7 +11,7 @@
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
   color-scheme:light;
 }
-:root[data-theme=dark]{
+:root[data-tema=dark]{
   --bg:#12161b;--soft:#1b2128;--soft2:#262e37;--ink:#edf1f4;--mute:#9eabb8;--line:#28313a;--accent:#6cc8d1;--on:#0c1318;
   --ok:#69cf92;--bad:#ff8f90;--warn:#f5b066;--ok-bg:#17301f;--bad-bg:#3a1d20;--warn-bg:#382812;
   --shade:0 1px 2px rgb(0 0 0/.4),0 12px 32px rgb(0 0 0/.5);color-scheme:dark;
@@ -80,7 +80,7 @@ h3{font-size:16px;font-weight:620}
 .seg{display:flex;background:var(--soft);border-radius:12px;padding:3px}
 .seg button{flex:1;min-height:44px;border-radius:10px;font-weight:550;font-size:15px;color:var(--mute);transition:background .18s,color .18s}
 .seg .on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(15 25 35/.14)}
-[data-theme=dark] .seg .on{background:var(--soft2)}
+[data-tema=dark] .seg .on{background:var(--soft2)}
 .item{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);min-height:60px;margin:0 -8px;padding:8px;border-radius:12px;text-align:left;transition:background .16s}
 button.item:active{background:var(--soft)}
 .item>.ico:last-child{color:var(--mute);opacity:.7}
@@ -92,7 +92,7 @@ button.item:active{background:var(--soft)}
 .sw i{display:block;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}
 [aria-checked=true] .sw{background:var(--accent);opacity:1}
 [aria-checked=true] .sw i{transform:translateX(18px)}
-[data-theme=dark] [aria-checked=true] .sw i{background:#0c1318}
+[data-tema=dark] [aria-checked=true] .sw i{background:#0c1318}
 .inp{width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:10px 14px;font-size:16px}
 .inp:focus{border-color:var(--accent);outline:none}
 .search{position:relative}
@@ -101,7 +101,7 @@ button.item:active{background:var(--soft)}
 .search .inp:focus{border-color:var(--accent);background:var(--bg)}
 .ava{flex:none;display:grid;place-items:center;border-radius:50%;background:hsl(var(--h) 42% 42%);color:#fff}
 .ava svg{width:62%;height:62%;display:block;transform:translateY(-3%)}
-[data-theme=dark] .ava{background:hsl(var(--h) 38% 40%)}
+[data-tema=dark] .ava{background:hsl(var(--h) 38% 40%)}
 .tag{display:inline-flex;align-items:center;gap:4px;font-size:13.5px;font-weight:600;padding:3px 9px;border-radius:8px;background:var(--soft);color:var(--mute)}
 .tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.bad{background:var(--bad-bg);color:var(--bad)}.tag.warn{background:var(--warn-bg);color:var(--warn)}
 .bar{height:6px;border-radius:3px;background:var(--soft2);overflow:hidden}
@@ -117,7 +117,7 @@ button.item:active{background:var(--soft)}
 .sq.l{background:var(--sq-l)}.sq.d{background:var(--sq-d)}
 .sq::before,.sq::after{content:"";position:absolute;pointer-events:none}
 .sq.last::before{inset:0;background:var(--accent);opacity:.3}
-[data-theme=dark] .sq.last::before{opacity:.42}
+[data-tema=dark] .sq.last::before{opacity:.42}
 .sq.sel::before{inset:0;background:var(--accent);opacity:.5}
 .sq.pre::before{inset:0;background:#3a6fd8;opacity:.42}
 .sq.dest::after{inset:35%;border-radius:50%;background:#101820;opacity:.27;animation:pop .16s var(--ease)}
@@ -297,3 +297,20 @@ textarea.inp{resize:vertical;font-size:16px}
 .game.editor .boardbox{width:min(100%,calc(100dvh - 322px - var(--sat) - var(--sab)))}
 .edit .pal button{aspect-ratio:auto;height:44px}
 .edit .pal i{width:36px;height:36px}
+
+/* Teléfonos bajos: el consejo entero cabe sin desplazarse. */
+@media (max-height:700px) and (max-width:899px){
+  .who{height:42px}
+  .game .boardbox{width:min(100%,calc(100dvh - 312px - var(--sat) - var(--sab)))}
+  .coach{gap:6px;padding-top:2px}
+  .coach .txt{font-size:14.5px;line-height:1.36}
+  .coach .txt p+p{margin-top:4px}
+  .bal{display:none}
+}
+@media (min-width:900px){.game.editor .boardbox{width:min(100%,calc(100dvh - 240px))}.edit .btns{margin-top:12px}.game>.coach.edit{justify-content:flex-start}.edit>*{flex:none}}
+/* En oscuro, las piezas negras fuera del tablero necesitan fondo o contorno. */
+[data-tema=dark] .pal{background:var(--sq-d);color:#12161b;border-radius:12px}
+[data-tema=dark] .pal button.on{background:var(--sq-l);box-shadow:none}
+[data-tema=dark] .promo div{background:var(--sq-d)}
+[data-tema=dark] .promo button:active,[data-tema=dark] .promo button:hover{background:var(--sq-l)}
+[data-tema=dark] .caps i,[data-tema=dark] .brand i{filter:drop-shadow(0 0 .5px #e6edf2) drop-shadow(0 0 .5px #e6edf2)}

@@ -9,6 +9,8 @@ import { serve } from './lib/serve.mjs';
 const { chromium } = playwright(), srv = await serve('dist'), out = {}, RUNS = 5;
 const NET = { offline: false, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8, latency: 150 };
 const med = a => [...a].sort((x, y) => x - y)[a.length >> 1], ms = x => Math.round(x);
+/** Partes a medir: carga, fluidez, entrenador. Sin argumentos, todas. */
+const only = process.argv.slice(2), want = x => !only.length || only.includes(x);
 const browser = await chromium.launch();
 const seed = intro => intro && { v: 1, intro: true, elo: 900, pElo: 900 };
 
@@ -33,14 +35,14 @@ async function load(ctx, slow = true) {
 }
 
 // 1. Primera visita (persona nueva y persona con progreso pero sin caché) y siguientes aperturas.
-for (const [name, state] of [['nuevo', null], ['conProgreso', seed(true)]]) {
+if (want('carga')) for (const [name, state] of [['nuevo', null], ['conProgreso', seed(true)]]) {
   const f = [], u = [];
   for (let i = 0; i < RUNS; i++) { const ctx = await fresh(state), r = await load(ctx); f.push(r.fcp); u.push(r.util); await ctx.close(); }
   out[name] = { primeraSenal: ms(med(f)), primeraSenalPeor: ms(Math.max(...f)), utilizable: ms(med(u)), utilizablePeor: ms(Math.max(...u)) };
 }
-{
+if (want('carga')) {
   const ctx = await fresh(seed(true)), a = await load(ctx, false);
-  await a.p.evaluate(() => navigator.serviceWorker.ready); await a.p.waitForFunction(async () => (await caches.keys()).some(k => k.includes('motor')) && !!(await caches.match('motor/stockfish-19-lite-single.wasm')), null, { timeout: 20000, polling: 200 });
+  await a.p.evaluate(() => navigator.serviceWorker.ready); for (let i = 0; i < 100 && !(await a.p.evaluate(async () => !!navigator.serviceWorker.controller && !!(await caches.match('motor/stockfish-19-lite-single.wasm')))); i++) await a.p.waitForTimeout(200);
   await a.p.close();
   const f = [], u = [];
   for (let i = 0; i < RUNS; i++) { const r = await load(ctx); f.push(r.fcp); u.push(r.util); await r.p.close(); }
@@ -54,7 +56,7 @@ for (const [name, state] of [['nuevo', null], ['conProgreso', seed(true)]]) {
 }
 
 // 2. Fluidez: jugadas, arrastre, menús y cambio de pantalla con el procesador 4× más lento.
-{
+if (want('fluidez')) {
   const ctx = await fresh({ ...seed(true), settings: { sound: true } }), p = await ctx.newPage(), c = await ctx.newCDPSession(p);
   await p.goto(srv.url + '#jugar'); await p.waitForSelector('.riv'); await p.waitForTimeout(1500);
   await p.click('text=Dos jugadores'); await p.waitForSelector('.board'); await p.waitForTimeout(600);
@@ -78,7 +80,7 @@ for (const [name, state] of [['nuevo', null], ['conProgreso', seed(true)]]) {
 await browser.close();
 
 // 3. Consejo del entrenador con TODO el navegador (hilos y motores incluidos) limitado por el sistema.
-{
+if (want('entrenador')) {
   const cg = '/sys/fs/cgroup/tempo-medir'; let how = 'sin límite de CPU disponible';
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 360, height: 640 } }), p = await ctx.newPage();
   await p.addInitScript(() => { window.__tempoFast = true; localStorage.getItem('tempo:v1') || localStorage.setItem('tempo:v1', JSON.stringify({ v: 1, intro: true, elo: 600, pElo: 600 })); });
@@ -86,7 +88,7 @@ await browser.close();
   await p.click('.btn:has-text("Jugar con")'); await p.waitForTimeout(2500);
   try {
     // 35 % de un núcleo de servidor por hilo principal y motor equivale, con margen, a un móvil de gama media.
-    mkdirSync(cg); writeFileSync(cg + '/cpu.max', `${+(process.env.CUOTA ?? 50) * 1000} 100000`);
+    mkdirSync(cg, { recursive: true }); writeFileSync(cg + '/cpu.max', `${+(process.env.CUOTA ?? 50) * 1000} 100000`);
     const pids = readFileSync('/proc/self/task/' + process.pid + '/children', 'utf8').trim().split(' '), all = []; const walk = x => { all.push(x); try { for (const t of readFileSync(`/proc/${x}/task/${x}/children`, 'utf8').trim().split(' ').filter(Boolean)) walk(t); } catch { /* ya no existe */ } };
     pids.filter(Boolean).forEach(walk); for (const x of all) try { writeFileSync(cg + '/cgroup.procs', x); } catch { /* hilo terminado */ }
     how = `navegador entero limitado al ${process.env.CUOTA ?? 50} % de un núcleo`;
@@ -96,10 +98,10 @@ await browser.close();
     new MutationObserver(() => { const wait = /Leyendo la posición/.test(el.textContent), ok = /Plan\./.test(el.textContent); if (wait && !t0) t0 = performance.now(); if (ok && t0) { window.__t.push(performance.now() - t0); t0 = 0; } }).observe(el, { childList: true, subtree: true, characterData: true });
   });
   // Acepta siempre la recomendación (flecha verde) para jugar una partida normal.
-  for (let i = 0; i < 12; i++) {
-    try { await p.waitForSelector('.ar-buena line', { timeout: i ? 9000 : 3000 }); } catch { if (i) break; }
-    const mv = await p.evaluate(() => { const l = document.querySelector('.ar-buena line'); if (!l) return ['e2', 'e4']; const f = a => +l.getAttribute(a); const s = (x, y) => 'abcdefgh'[Math.floor(x)] + (8 - Math.floor(y)); const x1 = f('x1'), y1 = f('y1'), h = document.querySelector('.ar-buena path')?.getBBox(), g = h ? [h.x + h.width / 2, h.y + h.height / 2] : [f('x2'), f('y2')], d = Math.hypot(g[0] - x1, g[1] - y1); return [s(x1 - (g[0] - x1) / d * .2, y1 - (g[1] - y1) / d * .2), s(...g)]; });
-    for (const s of mv) await p.locator(`[data-s=${s}]`).click({ force: true });
+  for (let i = 0; i < 16; i++) {
+    try { await p.waitForSelector('.ar-buena', { timeout: i ? 9000 : 3000 }); } catch { if (i) break; }
+    const u = await p.evaluate(() => document.querySelector('.ar-buena')?.dataset.m ?? 'e2e4');
+    for (const s of [u.slice(0, 2), u.slice(2)]) await p.locator(`[data-s=${s}]`).click({ force: true });
     await p.waitForTimeout(500);
   }
   const t = await p.evaluate(() => window.__t);
@@ -109,6 +111,7 @@ await browser.close();
 }
 srv.close();
 mkdirSync('resultados', { recursive: true });
-writeFileSync('resultados/mediciones.json', JSON.stringify({ fecha: new Date().toISOString().slice(0, 10), ...out }, null, 2) + '\n');
+const prev = existsSync('resultados/mediciones.json') ? JSON.parse(readFileSync('resultados/mediciones.json', 'utf8')) : {};
+writeFileSync('resultados/mediciones.json', JSON.stringify({ ...prev, fecha: new Date().toISOString().slice(0, 10), ...out }, null, 2) + '\n');
 console.log(JSON.stringify(out, null, 1));
 process.exit(0);

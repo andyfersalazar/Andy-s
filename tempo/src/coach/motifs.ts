@@ -110,6 +110,8 @@ export function motifOf(p: Position, m: Move): Motif | null {
   const hangingBefore = new Set(enPrise(p, them).map(x => x.sq));
   const lines = pieces(p, us).filter(s => s !== f && [B, R, Q].includes(p.board[s] & 7));
   const before = new Map(lines.map(s => [s, new Set(targets(p, s))]));
+  // Lo que defendía la pieza capturada: solo entonces se puede hablar de eliminar al defensor.
+  const guarded = new Set(capd ? pieces(p, them).filter(x => x !== t && p.canAttack(t, x)) : []);
   if (!p.make(m)) return null;
   try {
     const chk = p.inCheck();
@@ -129,12 +131,12 @@ export function motifOf(p: Position, m: Move): Motif | null {
     const ln = safe ? lineTargets(p, t) : null;
     if (ln && !(val >= 2.5)) return { theme: ln.kind, targets: [ln.front, ln.back], from: f, at: t };
     if (capd && val >= 1.8) {
-      return { theme: hangingBefore.has(t) ? 'colgada' : 'colgada', targets: [t], from: f, at: t };
+      return { theme: 'colgada', targets: [t], from: f, at: t };
     }
-    if (capd || chk) {
+    if (capd) {
       // Eliminar al defensor: tras el cambio, otra pieza rival queda colgando.
-      const extra = enPrise(p, them).filter(x => !hangingBefore.has(x.sq) && x.sq !== t && x.loss >= 1.8);
-      if (capd && extra.length) return { theme: 'defensor', targets: [extra[0].sq], from: f, at: t };
+      const extra = enPrise(p, them).filter(x => guarded.has(x.sq) && !hangingBefore.has(x.sq) && x.loss >= 1.8);
+      if (extra.length) return { theme: 'defensor', targets: [extra[0].sq], from: f, at: t };
     }
     const trapped = enPrise(p, them).filter(x => !hangingBefore.has(x.sq) && x.loss >= 1.8 && (p.board[x.sq] & 7) !== P);
     if (trapped.length && safe) {

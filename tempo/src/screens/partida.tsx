@@ -13,7 +13,6 @@ import { go } from '../ui/router';
 import { setting, state } from '../store/state';
 import { nextStep } from '../train/path';
 import { endgameById } from '../data/endgames';
-import { isMate } from '../engine/search';
 
 const VAL = [0, 1, 3, 3, 5, 9, 0];
 
@@ -101,7 +100,7 @@ function CoachPanel({ s }: { s: Session }): JSX.Element {
         <p><span class="key ok" /><b>{say(s.pos, a.best.move)}.</b> {a.why}</p>
         <p><b>Plan.</b> {a.plan}</p>
         {a.tempting && <p><span class="key bad" />{a.tempting.text}</p>}
-        <p class="mute">{balanceWords(a.score)}{isMate(a.score) ? '' : '.'}</p>
+        <p class="mute bal">{balanceWords(a.score)}.</p>
       </div>
     </div>
   );
@@ -208,7 +207,7 @@ export default function Partida(): JSX.Element | null {
     } else if (c.hint) for (const q of c.a.hints[c.hint - 1].squares) marks.push({ sq: q, kind: 'foco' });
   }
   if (latest && !demo && c.k === 'error') { if (c.j.reply[0]) arrows.push({ from: from(c.j.reply[0]), to: to(c.j.reply[0]), kind: 'mala' }); for (const q of c.j.squares) marks.push({ sq: q, kind: 'mala' }); }
-  const free = over || !latest || demo || c.k === 'error' || c.k === 'causa' ? null : local ? 'both' : me;
+  const free = over || !latest || demo || c.k === 'error' ? null : local ? 'both' : me;
   const topC = (flip ? 0 : 1) as Color, botC = (topC ^ 1) as Color;
   const who = (col: Color): JSX.Element => {
     const mine = local || col === me, r = s.rival, name = local ? (col ? 'Negras' : 'Blancas') : mine ? 'Tú' : r?.name ?? 'Motor';

@@ -210,7 +210,7 @@ export class Board {
       const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
       const hx = x2 - ux * 0.12, hy = y2 - uy * 0.12, bx = hx - ux * 0.34, by = hy - uy * 0.34, w = 0.21;
       const sx = x1 + ux * 0.3, sy = y1 + uy * 0.3;
-      return `<g class="ar ar-${a.kind}"><line x1="${sx}" y1="${sy}" x2="${bx}" y2="${by}"/><path d="M${hx} ${hy}L${bx - uy * w} ${by + ux * w}L${bx + uy * w} ${by - ux * w}z"/></g>`;
+      return `<g class="ar ar-${a.kind}" data-m="${sqName(a.from)}${sqName(a.to)}"><line x1="${sx}" y1="${sy}" x2="${bx}" y2="${by}"/><path d="M${hx} ${hy}L${bx - uy * w} ${by + ux * w}L${bx + uy * w} ${by - ux * w}z"/></g>`;
     }).join('');
   }
 

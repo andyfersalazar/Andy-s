@@ -113,6 +113,9 @@ export function bookMove(p: Position, r: Rival, start: string, moves: Move[], rn
   return opts.length ? opts[Math.floor(rnd * opts.length)] : 0;
 }
 
+/** Dispersión habitual de opciones a cada nivel (medida en partidas reales): a un principiante casi todo le parece dudoso. */
+const usual = (mind: number): number => clamp(3.9 - 0.0021 * mind, 1.6, 3.2);
+
 export function think(i: ThinkInput, s = new Searcher()): Thought {
   const p = new Position(i.start);
   for (const m of i.moves) p.make(m);
@@ -197,7 +200,7 @@ export function think(i: ThinkInput, s = new Searcher()): Thought {
   for (const c of cand) { x -= c.p; if (x <= 0) { pick = c; break; } }
   const evals = [...(i.evals ?? []), score];
   const lost = mind >= 1000 && i.moves.length > 24 && evals.length >= 3 && evals.slice(-3).every(v => v < (mind >= 2000 ? -550 : -750) || (isMate(v) && v < 0));
-  return { move: pick.m, score, difficulty: clamp(H / 2.4, 0, 1), book: false, resign: lost };
+  return { move: pick.m, score, difficulty: clamp((0.55 * H) / usual(mind), 0, 1), book: false, resign: lost };
 }
 
 /** ¿Acepta unas tablas? */

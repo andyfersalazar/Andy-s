@@ -13,6 +13,9 @@ import { go } from '../ui/router';
 const Group = ({ t, children }: { t: string; children: ComponentChildren }): JSX.Element => <section class="sec"><h2>{t}</h2>{children}</section>;
 const replace = (s: State): void => { state.value = s; save(true); };
 
+/** Dentro de un visor (página incrustada) no hay descargas: solo copiar como texto. */
+const SITIO = !document.querySelector('meta[name="tempo-sin-sw"]');
+
 export default function Ajustes(): JSX.Element {
   const st = state.value.settings, file = useRef<HTMLInputElement>(null), dark = isDark();
   const [clasico, setC] = useState<Record<string, string> | null>(null);
@@ -68,8 +71,8 @@ export default function Ajustes(): JSX.Element {
       </Group>
       <Group t="Tu progreso">
         <p class="mute" style={{ marginBottom: '4px' }}>Todo se guarda en este dispositivo. No hay cuentas, publicidad ni rastreo.</p>
-        <Item icon="download" title="Guardar una copia" sub={state.value.backupAt ? `Última: ${parseDay(state.value.backupAt).toLocaleDateString('es', { day: 'numeric', month: 'long' })}` : 'Para cambiar de teléfono o no perder nada'} onClick={() => void save_()} />
-        <Item icon="copy" title="Copiar como texto" sub="Si no puedes descargar archivos" onClick={async () => notify((await copyText(await exportAll(state.value))) ? 'Copia lista para pegar' : 'No se pudo copiar', 'copy')} />
+        {SITIO && <Item icon="download" title="Guardar una copia" sub={state.value.backupAt ? `Última: ${parseDay(state.value.backupAt).toLocaleDateString('es', { day: 'numeric', month: 'long' })}` : 'Para cambiar de teléfono o no perder nada'} onClick={() => void save_()} />}
+        <Item icon="copy" title="Copiar como texto" sub={SITIO ? 'Si no puedes descargar archivos' : 'Para cambiar de teléfono o no perder nada'} onClick={async () => notify((await copyText(await exportAll(state.value))) ? 'Copia lista para pegar' : 'No se pudo copiar', 'copy')} />
         <Item icon="upload" title="Recuperar una copia" sub="Desde un archivo o un texto" onClick={() => openSheet('Recuperar una copia', () => <div><Item icon="upload" title="Elegir un archivo" onClick={() => file.current?.click()} /><Item icon="copy" title="Pegar un texto" onClick={() => openSheet('Pegar una copia', () => <Paste />)} /></div>)} />
         <Item icon="history" title="Copias automáticas" sub="Una por día, las últimas siete" onClick={() => openSheet('Copias automáticas', () => <Auto />)} />
         <Item icon="trash" title="Borrar todo" sub="Empieza de cero" onClick={() => openSheet('Borrar todo', () => <Confirm t="Se borran tu Elo, tus partidas y las copias automáticas. No se puede deshacer." yes="Borrar todo" bad on={async () => { const f = await wipe(); replace({ ...f, settings: state.value.settings }); closeSheet(); go('hoy'); }} />)} />

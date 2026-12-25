@@ -9,7 +9,7 @@ import {
 import { Searcher, isMate, mateIn, see } from '../engine/search';
 import { winP } from '../rivals/features';
 import { enPrise, lineTargets, motifOf, pieces, targets, type Theme } from './motifs';
-import { cap, costWords, el, list, moveWords, nameOf, suelto, tu } from './words';
+import { cap, costWords, el, list, moveWords, nameOf, suelto, tu, del } from './words';
 
 export interface Scored { move: Move; score: number; pv: Move[] }
 export interface Threat { move: Move; text: string; squares: Square[]; mate: boolean; gain: number }
@@ -60,7 +60,7 @@ export function findThreat(s: Searcher, p: Position, ms = 90): Threat | null {
     const gain = isCapture(m) ? see(p, m) / 100 : 0;
     if (victim && gain >= 0.9) {
       const def = p.attackers(t, us).length;
-      const why = def === 0 ? `está sin defensa` : V[victim & 7] > V[pc & 7] ? `vale más que ${el(pc)} que la ataca`.replace('la ataca', (victim & 7) === R || (victim & 7) === Q ? 'la ataca' : 'lo ataca') : 'no está bien defendida'.replace('defendida', (victim & 7) === R || (victim & 7) === Q ? 'defendida' : 'defendido');
+      const why = def === 0 && V[victim & 7] <= V[pc & 7] ? `está sin defensa` : V[victim & 7] > V[pc & 7] ? `vale más que ${el(pc)} que la ataca`.replace('la ataca', (victim & 7) === R || (victim & 7) === Q ? 'la ataca' : 'lo ataca') : 'no está bien defendida'.replace('defendida', (victim & 7) === R || (victim & 7) === Q ? 'defendida' : 'defendido');
       return { move: m, mate: false, gain, squares: [t], text: `Quiere tomar ${tu(victim)} de ${sqName(t)} con ${el(pc)}: ${why}.` };
     }
     const mo = motifOf(p, m);
@@ -90,8 +90,18 @@ export function readIntent(before: Position, m: Move, threat: Threat | null): st
     return `Ha tomado ${tu(victim)} en ${sqName(t)}.` + (back && !p.inCheck() ? ' Mira si puedes recapturar.' : tail());
   }
   if (promo(m)) return `Ha coronado ${nameOf(promo(m) | (c << 3))} en ${sqName(t)}.`;
-  if (p.inCheck()) return `Te da jaque con ${el(pc)}. Puedes tapar, capturar o mover el rey.`;
+  if (p.inCheck()) {
+    // Solo se ofrecen las salidas que de verdad existen.
+    const ms = p.moves(), o: string[] = [];
+    if (ms.some(x => (p.board[from(x)] & 7) !== K && !isCapture(x))) o.push('tapar');
+    if (ms.some(x => to(x) === t)) o.push('capturar');
+    if (ms.some(x => (p.board[from(x)] & 7) === K && to(x) !== t)) o.push('mover el rey');
+    return `Te da jaque con ${el(pc)}.` + (o.length > 1 ? ` Puedes ${o.slice(0, -1).join(', ')} o ${o.at(-1)}.` : o.length ? ` Solo puedes ${o[0]}.` : '');
+  }
   if (threat) return threat.text;
+  // ¿Defiende algo suyo que estabas atacando?
+  const danger = enPrise(before, c), still = enPrise(p, c), saved = danger.find(x => x.sq !== from(m) && p.canAttack(t, x.sq) && !still.some(y => y.sq === x.sq));
+  if (saved) return `Defiende ${el(p.board[saved.sq]).replace(/^(el|la) /, 'su ')} de ${sqName(saved.sq)}, que estabas atacando.`;
   const newT = targets(p, t).filter(x => !before.canAttack(from(m), x));
   if (newT.length && (p.board[newT[0]] & 7) !== K) return `Con ${el(pc)} a ${sqName(t)} apunta a ${tu(p.board[newT[0]])} de ${sqName(newT[0])}.`;
   if (wasAttacked) return `Ha retirado ${el(pc).replace(/^(el|la) /, 'su ')}, que estaba en peligro.`;
@@ -127,27 +137,33 @@ export function whyGood(p: Position, l: Scored, threat: Threat | null): string {
       case 'horquilla': out.push(`Es una horquilla: ataca a la vez ${list(v)}.`); break;
       case 'doble': out.push(`Ataca a la vez ${list(v)}; solo podrá salvar una.`); break;
       case 'descubierta': out.push(`Al apartarse abre el ataque sobre ${list(v)}.`); break;
-      case 'clavada': out.push(`Clava ${el(p.board[mo.targets[0]])}: si se mueve, cae ${el(p.board[mo.targets[1]])}.`); break;
+      case 'clavada': out.push(`Clava ${el(p.board[mo.targets[0]])}: ${(p.board[mo.targets[1]] & 7) === K ? 'no puede moverse porque detrás está su rey' : `si se mueve, cae ${el(p.board[mo.targets[1]])}`}.`); break;
       case 'enfilada': out.push(`Ataca ${el(p.board[mo.targets[0]])}; cuando se aparte, cae lo que hay detrás.`); break;
       case 'defensor': out.push(`Elimina al defensor y deja sin protección ${list(v)}.`); break;
       case 'atrapada': out.push(`Deja sin salida ${list(v)}.`); break;
       case 'promocion': out.push('Corona y consigue una pieza nueva.'); break;
-      case 'colgada': if (victim) out.push(p.attackers(t, them).length ? `Gana material: ${el(victim)} vale más de lo que entregas.` : `Gana ${el(victim)}, que estaba sin defensa.`); break;
+      case 'colgada': if (victim) out.push(p.lastCaptured() && to(p.lastMove()) === t ? 'Recupera el material.' : p.attackers(t, them).length ? `Gana material: ${el(victim)} vale más de lo que entregas.` : `Gana ${el(victim)}, que estaba sin defensa.`); break;
     }
-  } else if (victim && gain >= 0.9) out.push(`Gana ${el(victim)} de ${sqName(t)}.`);
+  } else if (victim && gain >= 0.9) {
+    p.make(m);
+    const more = enPrise(p, them).find(x => x.loss >= 1.8 && p.canAttack(t, x.sq)), w = more ? ` y ataca ${el(p.board[more.sq])} de ${sqName(more.sq)}` : '';
+    p.unmake();
+    out.push(`Gana ${el(victim)} de ${sqName(t)}${w}.`);
+  }
   else if (victim && p.lastCaptured() && to(p.lastMove()) === t) out.push('Recupera el material.');
   else if (victim && gain > -0.5) out.push((V[victim & 7] === 1 ? 'Toma un peón y mejora tu posición.' : `Cambia ${el(pc)} por ${el(victim)}` + (l.score > 200 ? ': con ventaja, los cambios te convienen.' : ' en buenas condiciones.')));
   if (threat && !p.inCheck()) {
     const hit = threat.squares[0];
     if (to(m) === from(threat.move)) out.push('Y elimina la pieza que te amenazaba.');
-    else if (threat.mate) out.push('Detiene la amenaza de mate.');
-    else if (from(m) === hit && !out.length) out.push(`Pone a salvo ${tu(pc)}.`);
+    else if (threat.mate) out.push(isMate(l.score) ? 'Es la que más resiste.' : 'Detiene la amenaza de mate.');
+    else if (from(m) === hit) out.push(out.length ? `Y pones a salvo ${tu(pc)}.` : `Pone a salvo ${tu(pc)}.`);
     else if (p.board[hit] && p.board[hit] >> 3 === us) {
       p.make(m);
       if (p.attackers(hit, us).length && !enPrise(p, us).some(x => x.sq === hit)) out.push(`Protege ${tu(p.board[hit])} de ${sqName(hit)}.`);
       p.unmake();
     }
   }
+  if (out.length < 2 && !(mo && mo.theme.startsWith('mate'))) { const k = mateThreat(p, m); if (k) out.push(`${out.length ? 'Además, amenaza' : 'Amenaza'} mate con ${k}.`); }
   if (out.length) return out.slice(0, 2).join(' ');
   if (isCastle(m)) return 'Pone el rey a salvo y conecta tu torre con el juego.';
   const home = us === WHITE ? 0 : 7, t2 = pc & 7;
@@ -166,12 +182,26 @@ export function whyGood(p: Position, l: Scored, threat: Threat | null): string {
   return `Mejora ${tu(pc)}: desde ${sqName(t)} controla más casillas importantes.`;
 }
 
+/** Tras jugar `m`, ¿habría mate en una si el rival no hace nada? Devuelve la jugada en palabras. */
+function mateThreat(p: Position, m: Move): string {
+  if (!p.make(m)) return '';
+  let out = '';
+  if (!p.inCheck()) {
+    p.makeNull();
+    for (const x of p.moves()) { const w = p.clone(); w.make(x); if (w.inCheck() && !w.hasMoves()) { out = moveWords(p, x).replace(', jaque mate', ''); break; } }
+    p.unmakeNull();
+  }
+  p.unmake();
+  return out;
+}
+
 /** Plan general, siempre compatible con la mejor jugada. */
 export function planFor(p: Position, l: Scored, threat: Threat | null): string {
   const us = p.turn, them = (us ^ 1) as Color, m = l.move, home = us === WHITE ? 0 : 7;
   if (isMate(l.score) && l.score > 0) return 'Termina la partida: cada jugada, un jaque o una amenaza que no pueda parar.';
+  if (isMate(l.score)) return 'Complica todo lo que puedas: tu rival aún tiene que encontrar el mate.';
   if (threat?.mate) return 'Primero la seguridad de tu rey. Después ya habrá tiempo de atacar.';
-  if (threat && threat.gain >= 2) return 'Resuelve la amenaza y, si puedes, crea una tú.';
+  if (threat && threat.gain >= 2) return 'Resuelve la amenaza y después sigue con lo tuyo.';
   const undev = pieces(p, us).filter(s => ((p.board[s] & 7) === N || (p.board[s] & 7) === B) && rankOf(s) === home);
   const canC = p.castling & (us === WHITE ? 3 : 12), wk = p.kings[us];
   if (p.phase <= 8) {
@@ -225,7 +255,11 @@ export function whyBad(p: Position, m: Move, reply: Move[], loss: number, best?:
   const mo = motifOf(q, r);
   if (victim && see(q, r) >= 90) {
     const s = to(r);
-    if (s === to(m)) return { text: `${cap(tu(victim))} queda en ${sqName(s)} al alcance de ${el(pc)}${q.attackers(s, us).length ? ' y no compensa el cambio' : ` y nadie ${(victim & 7) === R || (victim & 7) === Q ? 'la' : 'lo'} defiende`}.`, theme: 'colgada', squares: [s] };
+    if (s === to(m) && isCapture(m) && see(p, m) > -90) {
+      const same = (p.board[s] & 7) === (victim & 7), what = same ? `${isFem(victim) ? 'las' : 'los'} ${nameOf(victim)}${/[nl]$/.test(nameOf(victim)) ? 'es' : 's'}`.replace('peónes', 'peones') : 'piezas';
+      return { text: `Solo cambia ${what}.${best ? ` Hay algo mejor: ${moveWords(p, best.move)}.` : ''}`, theme: (best && motifOf(p, best.move)?.theme) || 'defensa', squares: [s] };
+    }
+    if (s === to(m)) return { text: `${cap(tu(victim))} queda en ${sqName(s)} al alcance ${del(pc)}${q.attackers(s, us).length ? ' y no compensa el cambio' : ` y nadie ${(victim & 7) === R || (victim & 7) === Q ? 'la' : 'lo'} defiende`}.`, theme: 'colgada', squares: [s] };
     if (threatBefore && threatBefore.sq === s) return { text: `${cap(tu(victim))} de ${sqName(s)} ya estaba en peligro y sigue ahí: ${words}.`, theme: 'defensa', squares: [s] };
     if (p.canAttack(from(m), s) && !q.canAttack(to(m), s)) return { text: `${cap(tu(p.board[from(m)]))} defendía ${tu(victim)} de ${sqName(s)}. Al moverse, ${isFem(victim) ? 'la deja' : 'lo deja'} ${suelto(victim)}.`, theme: 'defensor', squares: [s] };
     return { text: `Deja ${tu(victim)} de ${sqName(s)} sin defensa suficiente: ${words}.`, theme: 'colgada', squares: [s] };
@@ -248,10 +282,15 @@ export function whyBad(p: Position, m: Move, reply: Move[], loss: number, best?:
   let lost = '';
   for (let i = 0; i < reply.length; i++) { const v = f.board[to(reply[i])]; if (i % 2 === 0 && v && see(f, reply[i]) >= 180) { lost = tu(v); break; } if (!f.make(reply[i])) break; }
   if (lost) return { text: `Tras ${words} no puedes salvar ${lost}.`, theme: 'doble', squares: [to(r)] };
+  const paid = reply.length > 1 ? balance(p, us) - balance(f, us) : 0;
+  if (paid >= 1.5 && isCapture(r)) return { text: `Tras ${words}, los cambios te cuestan ${paid >= 8 ? 'la dama' : paid >= 4.5 ? 'una torre' : paid >= 2.5 ? 'una pieza' : 'dos peones'}.`, theme: 'colgada', squares: [to(r)] };
   if (p.phase <= 10) return { text: `En este final, ${words} le da ${loss > 200 ? 'una ventaja decisiva' : 'ventaja'}: cada tiempo cuenta.`, theme: 'final', squares: [to(r)] };
   if (q.kings[us] >= 0 && distance(to(r), q.kings[us]) <= 3) return { text: `Debilita a tu rey: ${words} inicia un ataque.`, theme: 'ataque', squares: [q.kings[us]] };
   return { text: `Tras ${words} pierdes ${costWords(loss)} de ventaja.`, theme: 'defensa', squares: [to(r)] };
 }
+const balance = (p: Position, c: Color): number => pieces(p, c).reduce((a, x) => a + V[p.board[x] & 7], 0) - pieces(p, (c ^ 1) as Color).reduce((a, x) => a + V[p.board[x] & 7], 0);
+/** La misma explicación, para una jugada que todavía no se ha hecho. */
+const ifPlayed = (t: string): string => t.replace(/^Podías ganar (.+) y l[ao] has dejado escapar\./, 'Deja escapar $1.').replace(/^Tenías mate con (.+) y se ha escapado\./, 'Deja escapar un mate que empieza con $1.').replace(/^Había algo mejor: ([^.]+)\./, 'Es mucho mejor $1.');
 const isFem = (p: number): boolean => (p & 7) === R || (p & 7) === Q;
 
 /** Consejo completo para quien mueve. */
@@ -284,7 +323,7 @@ export function advise(s: Searcher, start: string, moves: Move[], sf?: { pv: str
     p.unmake();
     if (!r) continue;
     const sc = NEG(r.score), loss = Math.min(best.score, 1500) - Math.max(sc, -1500);
-    if (wb - winP(sc) >= 0.12 && loss >= 130) { const w = whyBad(p, c.move, r.pv, loss, best); tempting = { move: c.move, reply: r.move, text: `${cap(moveWords(p, c.move).replace(/, jaque$/, ''))} parece buena, pero ${w.text.charAt(0).toLowerCase()}${w.text.slice(1)}` }; break; }
+    if (wb - winP(sc) >= 0.12 && loss >= 130) { const w = whyBad(p, c.move, r.pv, loss, best), t = ifPlayed(w.text); tempting = { move: c.move, reply: r.move, text: `${cap(moveWords(p, c.move).replace(/, jaque$/, ''))} parece buena, pero ${t.charAt(0).toLowerCase()}${t.slice(1)}` }; break; }
   }
   const why = whyGood(p, best, threat), plan = planFor(p, best, threat);
   return { best, good, scored, intent, threat, plan, why, tempting, hints: hintsFor(p, best, threat), score: best.score, strong: !!sf?.length || shallow.size === 0 };
@@ -346,13 +385,17 @@ export function judge(s: Searcher, start: string, moves: Move[], m: Move, known?
   return { ply: moves.length, move: m, verdict, loss, lossW, before: best.score, after, best: best.move, bestPv: best.pv, reply, text: w.text, theme: w.theme, squares: w.squares };
 }
 
-/** Busca la jugada propia que originó los problemas actuales. */
+/**
+ * Busca la jugada propia que originó los problemas actuales: la peor desde la última vez que la
+ * partida estaba igualada o mejor. Así no se culpa a un error que ya se había compensado.
+ */
 export function findCause(js: Judgement[], ply: number, scoreNow: number): Judgement | null {
   if (scoreNow > -140) return null;
-  const past = js.filter(j => j.ply < ply && j.ply >= ply - 24 && j.lossW >= 0.1);
-  if (!past.length) return null;
-  const worst = past.reduce((a, b) => (b.lossW > a.lossW ? b : a));
-  return worst.after < 0 || worst.lossW >= 0.2 ? worst : null;
+  const all = js.filter(j => j.ply < ply && j.ply >= ply - 24).sort((a, b) => a.ply - b.ply);
+  let turn = -1;
+  all.forEach((j, i) => { if (j.before > -60) turn = i; });
+  const past = all.slice(Math.max(0, turn)).filter(j => j.lossW >= 0.1 && j.after < -60);
+  return past.length ? past.reduce((a, b) => (b.lossW > a.lossW ? b : a)) : null;
 }
 
 export { Q, B };

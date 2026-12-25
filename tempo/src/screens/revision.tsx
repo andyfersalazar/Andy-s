@@ -112,7 +112,7 @@ function MomentView({ g, m, i, n, next, prev, title }: { g: GameRecord; m: Momen
           <div class="txt"><p class="lead"><b>Bien visto: {moveWords(before, j.move)}.</b></p><p>{whyGood(before, best, null)}</p><p class="mute">Jugada {before.full}. Aprovechaste el error de tu rival.</p></div>
           <button class="btn" onClick={next}>{i + 1 < n ? 'Siguiente momento' : 'Terminar'}</button>
         </> : mode === 'ver' || mode === 'castigo' ? <>
-          <div class="txt"><p class="lead"><span class="key bad" /><b>Jugada {before.full}: {moveWords(before, j.move)}.</b></p><p>{j.text}</p><p class="mute">{j.loss > 5000 ? 'Costó la partida.' : `Costó ${costWords(j.loss)}.`} Antes {balancePast(j.before)}; después {balancePast(j.after)}.</p></div>
+          <div class="txt"><p class="lead"><span class="key bad" /><b>Jugada {before.full}: {moveWords(before, j.move)}.</b></p><p>{j.text}</p><p class="mute">{j.loss > 5000 ? 'Costó la partida.' : `Costó ${costWords(j.loss)}.`}<span class="bal"> Antes {balancePast(j.before)}; después {balancePast(j.after)}.</span></p></div>
           <button class="btn" onClick={retry}>Intentarlo otra vez</button>
           <div class="btns"><button class="btn alt sm" onClick={() => { setMode('castigo'); void playLine([j.move, ...j.reply.slice(0, 3)]).then(() => { if (alive.current) setTimeout(() => { setDemo(null); setMode('ver'); }, 500); }); }} disabled={mode === 'castigo'}><Icon n="eye" s={20} />Qué pasó</button><button class="btn alt sm" onClick={() => { stop(); next(); }}>Saltar</button></div>
         </> : mode === 'intento' ? <>

@@ -35,7 +35,7 @@ const dark = typeof matchMedia === 'function' ? matchMedia('(prefers-color-schem
 export const isDark = (): boolean => { const t = state.value.settings.theme; return t === 'oscuro' || (t === 'auto' && !!dark?.matches); };
 export function applyTheme(): void {
   const s = state.value.settings, r = document.documentElement, d = isDark();
-  r.dataset.theme = d ? 'dark' : 'light';
+  r.dataset.tema = d ? 'dark' : 'light';
   r.style.setProperty('--accent', (ACCENTS[s.accent] ?? ACCENTS.petroleo).c[d ? 1 : 0]);
   const b = BOARDS[s.board] ?? BOARDS.pizarra;
   r.style.setProperty('--sq-l', b.l); r.style.setProperty('--sq-d', b.d);

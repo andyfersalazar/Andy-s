@@ -24,6 +24,7 @@ export async function open(o: Opts = {}): Promise<{ page: Page; done: () => Prom
   page.on('console', (m: any) => { if (['error', 'warning'].includes(m.type())) errors.push(m.text()); });
   page.on('response', (r: any) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
   page.on('pageerror', (e: Error) => errors.push(e.message));
+  await page.addInitScript('globalThis.__name = f => f'); // auxiliar que añade tsx
   await page.addInitScript(({ st, fast }: any) => {
     if (fast) (globalThis as any).__tempoFast = true;
     if (st && !sessionStorage.getItem('sembrado')) { sessionStorage.setItem('sembrado', '1'); localStorage.setItem('tempo:v1', JSON.stringify({ v: 1, intro: true, ...st })); }
@@ -32,7 +33,8 @@ export async function open(o: Opts = {}): Promise<{ page: Page; done: () => Prom
   await page.waitForSelector('h1');
   return { page, ctx, errors, done: async () => { assert.deepEqual(errors, [], 'errores en la consola'); await ctx.close(); } };
 }
-export const st = (page: Page): Promise<any> => page.evaluate(() => JSON.parse(localStorage.getItem('tempo:v1') ?? '{}'));
+/** Lo guardado en el dispositivo (se escribe con 60 ms de margen). */
+export const st = async (page: Page): Promise<any> => { await page.waitForTimeout(90); return page.evaluate(() => JSON.parse(localStorage.getItem('tempo:v1') ?? '{}')); };
 export async function hop(page: Page, hash: string): Promise<void> { await page.evaluate((h: string) => { location.hash = '#' + h; }, hash); await page.waitForTimeout(350); }
 
 /** Toca origen y destino como lo haría un dedo. */

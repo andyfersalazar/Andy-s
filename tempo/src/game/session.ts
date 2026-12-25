@@ -242,7 +242,7 @@ export class Session {
   private pace(d: number, book: boolean): number {
     const fast = (globalThis as any).__tempoFast;
     if (fast) return 0;
-    let ms = book ? 450 : 520 + d * d * 3400 + Math.random() * 500;
+    let ms = book ? 450 : 400 + d * d * 2600 + Math.random() * 450;
     if (this.cfg.clock) { const left = this.clock[this.pos.turn], per = left / 28; ms = Math.min(ms, Math.max(150, per)); if (left > 240e3) ms *= 1.25; }
     return ms;
   }
@@ -257,8 +257,8 @@ export class Session {
     const last = this.judgements.at(-1);
     const cause = findCause(this.judgements, ply - 2, a.score);
     this.coach.value = { k: 'consejo', a, hint: 0, shown: this.arrows && ply > 0 };
-    // Si el problema viene de antes y no se ha explicado aún, se señala la causa.
-    if (cause && !(cause as any).told && last && last !== cause && last.lossW < 0.1) { (cause as any).told = true; this.coach.value = { k: 'causa', j: cause }; }
+    // Si el problema viene de unas jugadas atrás, se señala la causa (justo después del error ya se explicó).
+    if (cause && ply - cause.ply >= 6 && !(cause as any).told && last && last !== cause && last.lossW < 0.1) { (cause as any).told = true; this.coach.value = { k: 'causa', j: cause }; }
     if (state.value.settings.voice && this.coach.value.k === 'consejo') speak(a.intent);
   }
   /** Vuelve del aviso de causa al consejo normal. */

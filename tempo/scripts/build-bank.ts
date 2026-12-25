@@ -4,6 +4,8 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { Position, uciToMove } from '../src/core/chess';
+import { themesOf } from '../src/coach/motifs';
 import { checkPuzzle, type Raw } from './lib/check-puzzle';
 import { pool, worker } from './lib/pool';
 import { SF } from './lib/sf';
@@ -13,8 +15,10 @@ else {
   const seen = new Set<string>(), all: Raw[] = [];
   for (const f of process.argv.slice(2)) for (const x of JSON.parse(readFileSync(f, 'utf8'))) {
     const k = x.fen.split(' ')[0]; if (seen.has(k)) continue; seen.add(k);
-    const n = x.moves.length / 2;
-    all.push([x.fen, x.moves.join(' '), Math.max(300, Math.min(x.elo, 1100 + 400 * n)), x.themes.join(',')]);
+    const n = x.moves.length / 2, p = new Position(x.fen);
+    p.make(uciToMove(p, x.moves[0]));
+    const q = p.clone(), line = x.moves.slice(1).map((u: string) => { const m = uciToMove(q, u); q.make(m); return m; });
+    all.push([x.fen, x.moves.join(' '), Math.max(300, Math.min(x.elo, 1100 + 400 * n)), themesOf(p, line).join(',')]);
   }
   const easy = (r: Raw) => r[3] === 'colgada' && r[1].split(' ').length === 2;
   let n = 0;
