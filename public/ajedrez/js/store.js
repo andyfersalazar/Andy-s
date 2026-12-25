@@ -1,6 +1,6 @@
 // Estado del jugador: se guarda en el dispositivo y, si la página vive en claude.ai, también en su base privada.
 const KEY = 'tempo.v1'
-const base = () => ({ v: 1, ts: 0, on: false, rating: 800, rated: 0, rh: [], games: [], xp: 0, days: {}, best: 0, puz: { r: 800, n: 0, ok: 0, combo: 0, rush: 0, seen: [], h: [] }, srs: {}, les: {}, op: {}, eg: {}, mas: {}, beat: {}, ach: {}, log: [], ice: 1, frz: {}, stg: {}, wk: '', am: null, daily: '', set: { theme: 'light', board: 'pizarra', veta: false, pieces: 'tempo', accent: 'bermellon', sound: true, haptic: true, fx: true, coords: true, speed: 1, talk: true, evalbar: true }, live: null })
+const base = () => ({ v: 1, ts: 0, on: false, rating: 800, rated: 0, rh: [], games: [], xp: 0, days: {}, best: 0, puz: { r: 800, n: 0, ok: 0, combo: 0, rush: 0, seen: [], h: [] }, srs: {}, les: {}, op: {}, eg: {}, mas: {}, beat: {}, ach: {}, log: [], ice: 1, frz: {}, stg: {}, wk: '', am: null, daily: '', set: { theme: 'light', board: 'pizarra', veta: false, pieces: 'tempo', accent: 'bermellon', sound: true, haptic: true, fx: true, coords: true, speed: 1, talk: true, guide: 'show', voice: false, evalbar: true }, live: null })
 const merge = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? merge(a[k], b[k]) : b[k]; return a }
 export let S = base()
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j?.v === 1) { if (!j.log && j.set?.pieces === 'moderna') j.set.pieces = 'tempo'; S = merge(S, j) } } catch {}

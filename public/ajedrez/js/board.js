@@ -112,11 +112,13 @@ export class Board {
   check(s, mate) { this.ml.querySelectorAll('.chk').forEach(e => e.remove()); this.chk = s; if (s) { this.place(el('mk chk' + (mate ? ' mate' : ''), this.ml), s); if (!mate) this.shake(s, 5) } }
   badge(s, kind, txt) { this.ml.parentNode.querySelectorAll('.bdg').forEach(e => e.remove()); if (!s) return; const h = el('mk bdg ' + kind, this.root); el('', h).textContent = txt; this.place(h, s); const [x, y] = this.xy(s); h.classList.toggle('er', x === 7); h.classList.toggle('et', y === 0) }
   shake(s, f = 7) { const p = this.map.get(s); if (!p || reduced()) return; p.im.animate([0, -f, f, -f * .6, f * .6, 0].map(x => ({ translate: x + '% 0' })), { duration: 280, easing: 'ease-out' }) }
+  // Flechas: g mejor (con ✓), h también buena, r evitar (con ✕), t amenaza rival (discontinua), b castigo, a neutra. El caballo dibuja su L.
   arrows(list) {
     this.arr = list
     this.al.innerHTML = list.map(([a, b, k = 'a'], i) => {
-      const [x0, y0] = this.xy(a).map(v => v + .5), [x1, y1] = this.xy(b).map(v => v + .5), L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, hx = x1 - ux * .42, hy = y1 - uy * .42
-      return `<g class="ar ${k}" style="--i:${i}"><path pathLength="1" d="M${x0 + ux * .28} ${y0 + uy * .28}L${hx} ${hy}"/><path class="hd" d="M${x1 - ux * .1} ${y1 - uy * .1}L${hx - uy * .2} ${hy + ux * .2}L${hx + uy * .2} ${hy - ux * .2}z"/></g>`
+      const [x0, y0] = this.xy(a).map(v => v + .5), [x1, y1] = this.xy(b).map(v => v + .5), dx = x1 - x0, dy = y1 - y0, L = Math.abs(dx * dy) === 2 && Math.abs(dx) + Math.abs(dy) === 3, [mx, my] = L ? (Math.abs(dx) > Math.abs(dy) ? [x1, y0] : [x0, y1]) : [x0, y0], n0 = Math.hypot(...(L ? [mx - x0, my - y0] : [dx, dy])), sx = (L ? mx - x0 : dx) / n0, sy = (L ? my - y0 : dy) / n0, n1 = Math.hypot(x1 - mx, y1 - my), ux = (x1 - mx) / n1, uy = (y1 - my) / n1, hx = x1 - ux * .4, hy = y1 - uy * .4
+      const at = L ? [mx - sx * .55, my - sy * .55] : [x0 + dx * (n0 < 1.5 ? .34 : .5), y0 + dy * (n0 < 1.5 ? .34 : .5)], tag = 'gr'.includes(k) ? `<g class="tg" transform="translate(${at[0]} ${at[1]})"><circle r=".17"/><path d="${k === 'g' ? 'M-.075 .005L-.02 .06L.08 -.05' : 'M-.06 -.06L.06 .06M.06 -.06L-.06 .06'}"/></g>` : ''
+      return `<g class="ar ${k}" data-u="${a}${b}" style="--i:${i}"><path class="ln" pathLength="1" d="M${x0 + sx * .3} ${y0 + sy * .3}${L ? `L${mx} ${my}` : ''}L${hx} ${hy}"/><path class="hd" d="M${x1 - ux * .08} ${y1 - uy * .08}L${hx - uy * .19} ${hy + ux * .19}L${hx + uy * .19} ${hy - ux * .19}z"/>${tag}</g>`
     }).join('')
   }
 
@@ -127,14 +129,14 @@ export class Board {
   targets(s) { return this.waiting() ? reach(this.map.get(s), s).map(to => ({ from: s, to, pre: true, captured: this.map.has(to) })) : this.dests.get(s) || [] }
   select(s, silent) {
     if (this.sel && this.sel !== s) { const o = this.map.get(this.sel); o && !o.cancel && o.home(PICK) }
-    this.sel = s; this.preSel = this.waiting(); const p = this.map.get(s), T = this.targets(s); this.dl.innerHTML = ''
+    this.root.classList.add('picked'); this.onPick?.(s); this.sel = s; this.preSel = this.waiting(); const p = this.map.get(s), T = this.targets(s); this.dl.innerHTML = ''
     if (!p) return this.clearSel()
     this.place(el('mk sel', this.dl), s); const seen = new Set(), [x, y] = this.xy(s)
-    for (const m of T) { if (seen.has(m.to)) continue; seen.add(m.to); const d = this.place(el('mk ' + (m.captured ? 'cap' : 'dot') + (m.pre ? ' pre' : ''), this.dl), m.to), [a, b] = this.xy(m.to); el('', d).style.animationDelay = Math.max(Math.abs(a - x), Math.abs(b - y)) * 11 + 'ms' }
+    for (const m of T) { if (seen.has(m.to)) continue; seen.add(m.to); const tn = !m.pre && this.tint?.(m.from + m.to + (m.promotion ? 'q' : '')) || '', d = this.place(el('mk ' + (m.captured ? 'cap' : 'dot') + (m.pre ? ' pre' : '') + (tn && ' t' + tn), this.dl), m.to), [a, b] = this.xy(m.to); el('', d).style.animationDelay = Math.max(Math.abs(a - x), Math.abs(b - y)) * 11 + 'ms' }
     if (!silent) { play('pick'); buzz(5); if (!T.length) { this.shake(s); if (this.chk) this.shake(this.chk, 9) } }
     if (!p.cancel) p.o.go({ z: .55 }, PICK)
   }
-  clearSel() { if (this.sel) { const p = this.map.get(this.sel); if (p && !p.cancel) p.home(PICK) } this.sel = null; this.dl.innerHTML = ''; this.ring.classList.remove('on'); this.closePromo?.() }
+  clearSel() { if (this.sel) { const p = this.map.get(this.sel); if (p && !p.cancel) p.home(PICK) } this.sel = null; this.root.classList.remove('picked'); this.dl.innerHTML = ''; this.ring.classList.remove('on'); this.closePromo?.() }
   sqOf(e) { const r = this.rect; return [(e.clientX - r.left) / r.width * 8, (e.clientY - r.top) / r.height * 8] }
   down(e) {
     if (e.button > 0 || this.drag || this.promoOpen) return; this.rect = this.root.getBoundingClientRect(); const [fx, fy] = this.sqOf(e), s = this.at(Math.floor(fx), Math.floor(fy)); if (!s) return
@@ -151,7 +153,7 @@ export class Board {
     const [fx, fy] = this.sqOf(e), p = this.map.get(d.s); if (!p) return this.abort()
     p.stop(); const tilt = Math.max(-6, Math.min(6, (fx - d.px) * 18)); d.px = fx
     if (reduced()) p.o.set({ x: fx - .5, y: fy - .5 - (d.touch ? .55 : 0), z: d.touch ? 3 : 1.4 }); else p.o.go({ x: fx - .5, y: fy - .5 - (d.touch ? .55 : 0) }, FOLLOW).go({ z: d.touch ? 2.6 : 1.1 }, PICK).go({ r: tilt }, [150, 24])
-    const over = this.at(Math.floor(fx), Math.floor(fy)); if (over !== d.over) { d.over = over; const ok = over && this.targets(d.s).some(m => m.to === over); this.ring.classList.toggle('on', !!ok); if (ok) { this.place(this.ring, over); play('tick'); buzz(4) } }
+    const over = this.at(Math.floor(fx), Math.floor(fy)); if (over !== d.over) { d.over = over; const ok = over && this.targets(d.s).some(m => m.to === over); this.ring.classList.toggle('on', !!ok); this.ring.classList.toggle('mal', ok && this.tint?.(d.s + over) === 'r'); if (ok) { this.place(this.ring, over); play('tick'); buzz(4) } }
   }
   up(e) {
     const d = this.drag; if (!d || e.pointerId !== d.id) return; this.drag = null; this.root.classList.remove('dragging'); this.ring.classList.remove('on')
@@ -167,7 +169,7 @@ export class Board {
     const m = this.targets(from).filter(m => m.to === to); if (!m.length) return
     if (m[0].pre) { this.pre = [from, to]; this.clearSel(); this.paintPre(); play('tick'); return }
     let promo; if (m[0].promotion) { const p = this.map.get(from); if (dragged) p.home(BACK); promo = await this.askPromo(to, m[0].color); if (!promo) return this.clearSel(); dragged = false }
-    this.sel = null; this.dl.innerHTML = ''; this.onMove?.({ from, to, promotion: promo }, dragged)
+    this.sel = null; this.root.classList.remove('picked'); this.dl.innerHTML = ''; this.onMove?.({ from, to, promotion: promo }, dragged)
   }
   paintPre() { this.ml.querySelectorAll('.pm').forEach(e => e.remove()); if (this.pre) for (const s of this.pre) this.place(el('mk pm', this.ml), s) }
   cancelPre() { this.pre = null; this.paintPre() }

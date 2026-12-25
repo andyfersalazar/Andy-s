@@ -16,7 +16,7 @@ const mob = (c, k) => { const f = c.turn() === k ? c.fen() : flip(c.fen()); retu
 export function idea(fen, u, who = 'yo') {
   const c0 = new Chess(fen), c = new Chess(fen); let m; try { m = c.move(uci(u)) } catch { return null }
   const me = m.color, e = opp(me), N = who === 'el' ? TU : UN, A = t => who === 'el' ? 'a ' + TU[t] : al(t), n = c0.moveNumber(), end = isEnd(c), ty = c.get(m.to).type, f = motif(fen, u)
-  if (f) { if (f.t === 'mate' || f.t === 'pasillo') return 'dar mate'; if (f.t === 'promocion') return 'coronar el peón'; if (f.t === 'descubierta') return 'dar jaque a la descubierta'; if (f.t === 'colgada') return `ganar ${N[m.captured]} de ${m.to}, que está sin defensa`; return f.txt.replace(/^ataca/, 'atacar').replace(/^clava/, 'clavar') }
+  if (f && !(m.captured && /clavada|enfilada/.test(f.t) && c.attackers(m.to, e).length)) { if (f.t === 'mate' || f.t === 'pasillo') return 'dar mate'; if (f.t === 'promocion') return 'coronar el peón'; if (f.t === 'descubierta') return 'dar jaque a la descubierta'; if (f.t === 'colgada') return `ganar ${N[m.captured]} de ${m.to}, que está sin defensa`; return f.txt.replace(/^ataca/, 'atacar').replace(/^clava/, 'clavar') }
   if (/[kq]/.test(m.flags)) return 'poner el rey a salvo y activar la torre'
   const was = hanging(c0, me), now = hanging(c, me)
   if (m.captured) return V[m.captured] > V[m.piece] ? `ganar material: ${N[m.captured]} vale más` : c.attackers(m.to, e).length ? `cambiar ${m.piece === m.captured ? (m.piece === 'q' ? 'las damas' : { p: 'peones', n: 'caballos', b: 'alfiles', r: 'torres' }[m.piece]) : `${UN[m.piece]} por ${UN[m.captured]}`}` : `capturar ${N[m.captured]} de ${m.to}`
@@ -111,4 +111,39 @@ export const verdict = (w, turn) => w > 93 ? 'Posición ganada' : w > 75 ? 'Clar
 export function debrief(log, es, LABEL) {
   if (!log?.length) return null; const worst = log.filter(x => x.drop >= 11).sort((a, b) => b.drop - a.drop)[0], fine = Math.round(log.filter(x => x.drop < 6 && !x.redo).length / log.length * 100), T = {}; log.forEach(x => { if (x.theme && x.drop >= 11) T[x.theme] = (T[x.theme] || 0) + 1 }); const th = Object.entries(T).sort((a, b) => b[1] - a[1])[0]?.[0]
   return { fine, key: worst && `Jugada ${worst.n}, ${es(worst.san)}. ${worst.txt}`, theme: LABEL[th] ? th : null }
+}
+
+// ---- voz del entrenador: hábitos, memoria de la partida y elección de ejemplos ----
+export const HABIT = { colgada: 'Antes de soltar la pieza, mira qué dejas sin defensa.', mate: 'Antes de mover, revisa los jaques de los dos.', pasillo: 'Dale una salida a tu rey.', horquilla: 'Vigila los saltos de caballo y los ataques dobles.', clavada: 'No alinees tus piezas con tu rey o tu dama.', enfilada: 'No alinees tus piezas con tu rey o tu dama.', descubierta: 'Mira qué hay detrás de cada pieza.', rey: 'Primero la seguridad de tu rey.', apertura: 'Desarrolla, enroca y después ataca.', final: 'En el final, activa el rey.' }
+const PRE = { colgada: 'las piezas sueltas', mate: 'los mates', pasillo: 'la última fila', horquilla: 'los ataques dobles', clavada: 'las clavadas', enfilada: 'las enfiladas', descubierta: 'los ataques a la descubierta', rey: 'la seguridad del rey', apertura: 'la apertura', final: 'los finales' }
+export const hello = th => PRE[th] ? `Hoy nos fijamos en ${PRE[th]}. ${HABIT[th]}` : 'Jugamos juntos. Tú decides; yo te explico el porqué.'
+const one = L => L[Math.floor(Math.random() * L.length)]
+export const praise = (best, run) => run && run % 3 === 0 ? `Llevas ${run} buenas seguidas.` : one(best ? ['La mejor.', 'Excelente.', 'Justo esa.'] : ['Bien.', 'Eso es.', 'Buena elección.'])
+export const again = (log, th) => { const k = log.filter(x => x.theme === th).length; return k > 1 && HABIT[th] ? `${k === 2 ? 'Segunda' : k === 3 ? 'Tercera' : 'Otra'} vez que te pasa. ${HABIT[th]}` : '' }
+
+// La jugada tentadora que conviene evitar: natural a la vista, mala de verdad y con un motivo que se pueda enseñar
+export function trap(fen, lines, why, good) {
+  const c = new Chess(fen), me = c.turn(), s = me === 'w' ? 1 : -1, top = lines[0].val * s, out = []
+  for (const l of lines) {
+    const u = l.pv[0]; if (good.includes(u) || top - l.val * s < 180) continue; const d = new Chess(fen), m = d.move(uci(u)); if (d.isGameOver()) continue
+    const w = why(m, { ...l, pv: l.pv.slice(1) }); if (!w || w.weak) continue
+    const hit = all(d, opp(me)).some(p => p.type !== 'k' && V[p.type] > V[m.piece] && d.attackers(p.square, me).includes(m.to))
+    out.push([(d.inCheck() ? 4 : 0) + (m.captured ? 3 + V[m.captured] / 3 : 0) + (hit ? 2.5 : 0) + (CEN.includes(m.to) ? 1.5 : 0) + ('nb'.includes(m.piece) && !'ah'.includes(m.to[0]) ? 1 : 0) + (good.some(g => g.slice(0, 2) === m.from) ? 1.2 : 0) - (m.piece === 'k' ? 3 : 0), { u, m, l, w }])
+  }
+  return out.sort((a, b) => b[0] - a[0])[0]?.[1] || null
+}
+
+// Lectura en voz alta: la notación se convierte en palabras
+const PZ = { C: 'caballo', A: 'alfil', T: 'torre', D: 'dama', R: 'rey' }
+export const spoken = t => t.replace(/O-O-O/g, 'enroque largo').replace(/O-O/g, 'enroque corto').replace(/\b([CATDR])([a-h]?[1-8]?)(x?)([a-h][1-8])([+#]?)/g, (_, p, q, x, s, k) => `${PZ[p]}${q ? ' de ' + q : ''}${x ? ' por ' : ' '}${s}${k === '+' ? ', jaque' : k ? ', mate' : ''}`).replace(/\b([a-h])x([a-h][1-8])/g, 'peón $1 por $2')
+export function speak(t) { try { speechSynthesis.cancel(); if (!t) return; const u = new SpeechSynthesisUtterance(spoken(t)); u.lang = 'es-ES'; u.rate = 1.04; const v = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)); if (v.length) u.voice = v.find(v => /natural|google|mónica|paulina/i.test(v.name)) || v[0]; speechSynthesis.speak(u) } catch {} }
+export const canSpeak = () => 'speechSynthesis' in window
+// Rostro: dos ojos que miran a la casilla de la que se habla, parpadean y cambian con el tono
+export const FACE = '<svg class="face" viewBox="0 0 48 48" aria-hidden="true"><circle class="hd" cx="24" cy="24" r="23"/><g class="ey"><g class="bl"><rect x="14" y="16" width="6.500" height="12" rx="3.250"/><rect x="27.500" y="16" width="6.500" height="12" rx="3.250"/></g></g><path class="mo" d="M19 35q5 3 10 0"/></svg>'
+
+// Titular cuando no hay un plan claro: a qué se parece la mejor jugada
+export function say1(fen, u) {
+  const c = new Chess(fen), me = c.turn(), hot = c.attackers(u.slice(0, 2), opp(me)).length, m = c.move(uci(u)); if (m.captured) return hot || c.attackers(m.to, opp(me)).length ? 'Hay un cambio que te conviene.' : 'Hay material para ganar.'
+  if (c.inCheck()) return 'Un jaque te da la iniciativa.'; if (/[kq]/.test(m.flags)) return 'Es buen momento para enrocar.'
+  return { p: 'Un avance de peón mejora tu posición.', n: 'Tu caballo puede hacer más.', b: 'Tu alfil puede hacer más.', r: 'Dale trabajo a tu torre.', q: 'Tu dama tiene una casilla mejor.', k: 'Cuida la casilla de tu rey.' }[m.piece]
 }
