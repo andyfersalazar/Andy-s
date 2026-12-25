@@ -70,13 +70,13 @@ export function motifs(p0: Position, m: Move, me: Color, o: { mate?: number | nu
   p.unmakeNull()
   if (!chk) for (const x of big) if (typeOf(p.b[x]) !== K && trapped(p, x)) { out.push({ key: 'trappedPiece', text: `atrapa ${poss(th, me, typeOf(p.b[x]))}: no tiene casillas seguras`, sq: [sqName(x)], w: 66 }); break }
   if (promo(m)) out.push({ key: promo(m) === Q ? 'promotion' : 'underPromotion', text: `corona ${NAMES[promo(m)]}`, w: 85 })
-  if (capT && see >= 100) out.push(see >= VALUE[capT] - 30 ? { key: 'hangingPiece', text: `captura ${poss(th, me, capT)}, que ${capT === P ? 'nadie defendía' : 'estaba sin defensa'}`, w: capT === P ? 40 : 75 } : { key: 'hangingPiece', text: `gana material: ${FEM[capT] ? 'una' : 'un'} ${NAMES[capT]} por ${un(t)}`, w: 68 })
+  if (capT && see >= 100) out.push(see >= VALUE[capT] - 30 ? { key: 'hangingPiece', text: `captura ${poss(th, me, capT)}, que ${capT === P ? 'nadie defendía' : 'estaba sin defensa'}`, w: capT === P ? 40 : 75 } : { key: 'hangingPiece', text: Math.abs(VALUE[capT] - VALUE[t]) < 60 ? `toma ${poss(th, me, capT)} y sale ganando en los cambios` : `gana material: ${un(capT)} por ${un(t)}`, w: 68 })
   else if (capT && o.prev !== undefined && isCapture(o.prev) && to(o.prev) === s) out.push({ key: 'recapture', text: 'recupera lo capturado', w: 50 })
   else if (capT && Math.abs(VALUE[capT] - VALUE[t]) < 60) {
     const d = p.material(us) - p.material(th)
     out.push({ key: 'trade', text: d >= 2 && (o.score ?? 0) > 100 ? `cambia piezas, justo lo que conviene cuando ${mine ? 'vas' : 'va'} por delante` : `cambia ${un(t)} por ${un(capT)}`, w: 22 })
   }
-  if (isCapture(m) && see < -150 && (o.mate ?? 0) <= 0) out.push({ key: 'sacrifice', text: `sacrifica ${poss(us, me, t)} para abrir la posición`, w: 48 })
+  if (isCapture(m) && see < -150 && (o.mate ?? 0) <= 0) out.push({ key: 'sacrifice', text: wasAtt && t >= N ? `se lleva ${un(capT || P)} antes de perder ${poss(us, me, t)}, que ya estaba en apuros` : `sacrifica ${poss(us, me, t)} para abrir la posición`, w: 48 })
   if (big.length === 1 && safe && !out.some(x => x.w > 60) && typeOf(p.b[big[0]]) !== K) out.push({ key: 'attack', text: `ataca ${alp(th, me, typeOf(p.b[big[0]]))}`, sq: [sqName(big[0])], w: 42 })
   else if (chk && !out.some(x => x.w > 60)) out.push({ key: 'check', text: `da jaque`, w: capT ? 21 : 26 })
   // Posicionales
@@ -166,12 +166,27 @@ export function fault(p0: Position, m: Move, best: L, after: L, me: Color, say: 
   if (x && x.w >= 60) return { text: `Permite que ${foe} ${juega} ${say(r, p)}, que ${x.text}.`, theme: trainable(x.key) ?? phaseTheme ?? 'defensiveMove', reply: r, sq: x.sq }
   // La respuesta gana algo dentro de la variante
   const won = pvGain(p, after.pv)
-  if (won >= 1) return { text: `Tras ${say(r, p)} pierdes ${won >= 8 ? 'la dama' : won >= 5 ? 'una torre' : won >= 3 ? 'una pieza' : won >= 2 ? 'dos peones' : 'un peón'}${x && x.w > 40 ? `: ${x.text}` : ''}.`.replace('pierdes', mover === me ? 'pierdes' : 'pierde'), theme: trainable(x?.key) ?? phaseTheme ?? 'defensiveMove', reply: r, sq: x?.sq }
+  if (won >= 1) {
+    // Un motivo que solo defiende («tapa el jaque») no explica la pérdida: entonces se dice qué pieza cae.
+    const v = victim(p, after.pv), why = x && x.w > 40 && !QUIET.has(x.key) ? x.text : v && v.t > 1 ? `cae ${poss(mover, me, v.t)} de ${sqName(v.s)}` : ''
+    return { text: `Tras ${say(r, p)} ${mover === me ? 'pierdes' : 'pierde'} ${won >= 8 ? 'la dama' : won >= 5 ? 'una torre' : won >= 3 ? 'una pieza' : won >= 2 ? 'dos peones' : 'un peón'}${why ? ': ' + why : ''}.`, theme: trainable(x?.key) ?? phaseTheme ?? 'defensiveMove', reply: r, sq: x && !QUIET.has(x.key) ? x.sq : v ? [sqName(v.s)] : undefined }
+  }
   const b = bm[0]
   if (b && b.w >= 60) return { text: `Deja pasar ${say(best.m, p0)}, que ${b.text}.`, theme: trainable(b.key) ?? 'quietMove' }
-  if (x && x.w >= 38 && !['castle', 'save', 'defend', 'evade', 'recapture'].includes(x.key)) return { text: `Tras ${say(r, p)}, ${foe === 'tú' ? 'tomas' : 'el rival toma'} la iniciativa: ${x.text}.`, theme: trainable(x.key) ?? phaseTheme ?? 'defensiveMove', reply: r, sq: x.sq }
+  if (x && x.w >= 38 && !QUIET.has(x.key)) return { text: `Tras ${say(r, p)}, ${foe === 'tú' ? 'tomas' : 'el rival toma'} la iniciativa: ${x.text}.`, theme: trainable(x.key) ?? phaseTheme ?? 'defensiveMove', reply: r, sq: x.sq }
   const s = strategic(p0, m, after.pv, best.pv, mover === me)
   return { text: `${s ? s + ' ' : ''}Era mejor ${say(best.m, p0)}${b ? `: ${b.text}` : ''}.`, theme: phaseTheme ?? 'quietMove', reply: r, soft: true }
+}
+const QUIET = new Set(['castle', 'save', 'defend', 'evade', 'recapture'])
+/** La pieza más valiosa que se captura en la variante sin haberse movido de su casilla. */
+function victim(p0: Position, pv: Move[]): { t: number; s: number } | null {
+  const p = p0.clone(), moved = new Set<number>(); let b: { t: number; s: number } | null = null
+  for (let i = 0; i < Math.min(pv.length, 7); i++) {
+    const m = pv[i], s = to(m), t = typeOf(p.b[s]); if (!p.pseudo().includes(m)) break
+    if (i % 2 === 0 && isCapture(m) && p.b[s] && !moved.has(s) && (!b || t > b.t)) b = { t, s }
+    if (!p.make(m)) break; moved.add(s)
+  }
+  return b
 }
 /** Qué empeora sin perder material: compara las dos variantes unas jugadas después. */
 function strategic(p0: Position, m: Move, afterPv: Move[], bestPv: Move[], mine: boolean): string {

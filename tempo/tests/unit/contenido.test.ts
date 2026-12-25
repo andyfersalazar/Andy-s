@@ -46,4 +46,7 @@ test('entrenador: explica con palabras correctas', () => {
   const p = new Position('r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3'), t = threat(p, 1); assert.match(t!.text, /Amenaza mate: dama toma en f7/)
   const q = new Position('4k3/8/8/8/3q4/8/8/R3K3 w - - 0 1'), m = q.find('a1a7') as number, a = q.clone(); a.make(m); const re = a.find('d4a7') as number
   assert.match(fault(q, m, { m: q.find('a1b1') as number, score: 0, mate: null, pv: [] }, { m: re, score: 1400, mate: null, pv: [re] }, 0).text, /captura tu torre/)
+  const e = new Position('rnb1kb1r/1pp2p1p/p2p1qpn/4N3/4P3/2PB1NPP/PP1P1P2/R1BQ1RK1 w kq - 0 11'), n = e.find('d1a4') as number, f = e.clone(); f.make(n)
+  const pv: number[] = []; const q2 = f.clone(); for (const u of ['c7c6', 'e5c4', 'f6f3']) { const x = q2.find(u) as number; pv.push(x); q2.make(x) }
+  assert.match(fault(e, n, { m: e.find('e5c4') as number, score: 100, mate: null, pv: [] }, { m: pv[0], score: 250, mate: null, pv }, 0).text, /pierdes .*: cae tu caballo de f3/, 'dice qué pieza cae, no «tapa el jaque»')
 })

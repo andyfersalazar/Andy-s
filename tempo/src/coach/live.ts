@@ -16,6 +16,13 @@ export const toL = (p: Position, l: Line): L => {
 export interface Advice { best: L; all: L[]; threat: Threat | null; bad: { m: Move; why: string } | null; intent: string; plan: string; why: string; wp: number; ms: number; ask: [string, string, string]; arrows: Arrow[] }
 const arrow = (m: Move, kind: Arrow['kind']): Arrow => ({ from: sqName(from(m)), to: sqName(to(m)), kind })
 
+/** Mate que el rival prepara: qué haría si le tocara mover otra vez. */
+async function looming(p0: Position): Promise<Threat | null> {
+  if (p0.inCheck() || p0.full < 5) return null
+  const p = p0.clone(); p.makeNull(); if (p.inCheck()) return null
+  const l = (await lines({ start: p.fen(), moves: [], ms: 60, multi: 1 }))[0], m = l && l.mate !== null && l.mate > 1 && l.mate <= 3 ? p.find(l.uci) : 0
+  return m ? { m, text: `Prepara mate en ${l.mate}, empezando por ${voice(m, p)}.`, key: 'mateIn' + l.mate, w: 95 } : null
+}
 /** Consejo para la posición actual. `prev` es la jugada del rival que llevó aquí. */
 export async function advise(start: string, moves: string[], p: Position, prevPos: Position | null, prev: Move | 0, me: Color, budget = 420): Promise<Advice | null> {
   const t0 = performance.now(), raw = await lines({ start, moves, ms: budget, multi: 3 })
@@ -24,7 +31,7 @@ export async function advise(start: string, moves: string[], p: Position, prevPo
   const pol = await Promise.race([policyOf(start, moves, S.elo > 1500 ? 1500 : 1100), new Promise<[]>(ok => setTimeout(ok, 220, []))]), nat = (l: L) => pol.find(x => x.uci === uci(l.m))?.p ?? 0
   // Entre jugadas igual de buenas, enseña la más natural.
   const best = all[0].mate ? all[0] : all.filter(l => winP(l.score) > wp - .022).sort((a, b) => nat(b) - nat(a))[0]
-  const th = threat(p, me, voice), ms = motifs(p, best.m, me, { mate: best.mate, pv: best.pv, prev: prev || undefined, score: best.score })
+  const th = (await looming(p)) ?? threat(p, me, voice), ms = motifs(p, best.m, me, { mate: best.mate, pv: best.pv, prev: prev || undefined, score: best.score })
   // Jugada tentadora: la que haría alguien de tu nivel y que pierde bastante.
   let bad: Advice['bad'] = null
   if (moves.length > 5 && performance.now() - t0 < budget + 200) {
@@ -32,7 +39,8 @@ export async function advise(start: string, moves: string[], p: Position, prevPo
     if (cand.length) {
       const r = await lines({ start, moves, ms: 110, multi: 1, only: [cand[0].uci] }), l = r[0]
       if (l && l.uci === cand[0].uci && winP(l.score) < wp - .14) {
-        const m = p.find(cand[0].uci); if (m) { const q = p.clone(); q.make(m); const a = toL(q, { ...l, uci: l.pv[1], pv: l.pv.slice(1), score: -l.score, mate: l.mate === null ? null : -l.mate }); bad = { m, why: a.m ? fault(p, m, best, a, me, voice).text : 'Parece buena, pero empeora tu posición.' } }
+        const m = p.find(cand[0].uci); if (m) { const q = p.clone(); q.make(m); const a = toL(q, { ...l, uci: l.pv[1], pv: l.pv.slice(1), score: -l.score, mate: l.mate === null ? null : -l.mate }); const f = a.m ? fault(p, m, best, a, me, voice) : null; if (f && !f.soft) bad = { m, why: f.text } } // solo se avisa si hay un porqué concreto
+     
       }
     }
   }

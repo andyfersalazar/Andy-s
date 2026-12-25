@@ -34,6 +34,11 @@ test('entrenador: avisa del error, enseña el castigo y deja repensar; flechas y
   await p.click('.acts >> text=Más'); await p.click('text=Estilo del entrenador'); await p.keyboard.press('Escape'); await p.waitForSelector('text=Una pista'); assert.equal(await p.locator('.ar').count(), 0, 'con preguntas no hay flechas')
   await p.click('text=Una pista'); await p.click('text=Dime la jugada'); await p.waitForSelector('.ar.good', { state: 'attached' }); assert.deepEqual(k.errors, [])
 })
+test('entrenador: avisa del mate que se prepara, no solo de lo que cuelga', async t => {
+  const g = Game.fromSans('d4 Nf6 Bf4 Nc6 Nf3 Nd5 Bg3 e5 dxe5 Bb4+ c3 Bc5 Qxd5 Be7 Nbd2 Rb8 O-O-O O-O Ne4 Qe8 h4 b6 h5 g6 hxg6 hxg6 Nf6+ Bxf6 exf6 Bb7 Qg5')
+  const k = await open({ hash: 'partida', state: { extra: { live: live({ rival: 'ines', color: 1, mode: 'coach', moves: g.ucis() }) } } }), p = k.page; t.after(k.close)
+  await p.waitForSelector('.ar.threat', { state: 'attached' }); assert.match(await p.locator('.panel').innerText(), /Prepara mate en \d, empezando por dama a h6/); assert.deepEqual(k.errors, [])
+})
 test('entrenador: señala de dónde viene el problema y vuelve a ese momento', async t => {
   const k = await open({ hash: 'partida', state: { extra: { live: live({ rival: 'bruno', mode: 'coach' }) } } }), p = k.page; t.after(k.close); let found = false
   for (let i = 0; i < 14 && !found; i++) {

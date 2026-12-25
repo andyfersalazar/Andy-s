@@ -67,7 +67,7 @@ function Quiet({ m }: { m: Match }) {
   if (m.over) return <p class="in b">{m.over.winner === null ? 'Tablas' : m.two ? (m.over.winner ? 'Ganan negras' : 'Ganan blancas') : m.over.winner === m.me ? 'Has ganado' : 'Has perdido'} {WHY[m.over.why]}.</p>
   const n0 = Math.max(0, m.g.ply - 6), last = m.g.moves.slice(n0).map((x, i) => sanEs(new Position(m.g.fens[n0 + i]), x))
   return <>{m.view >= 0 ? <p class="mute">Estás viendo la jugada {m.view}. Pulsa «Adelante» para volver.</p> : m.goal ? <h3><Icon n="target" />{m.goal}</h3> : m.pre ? <p class="mute">Jugada preparada: {m.pre[0]} a {m.pre[1]}.</p> : m.g.pos.inCheck() && m.myTurn ? <h3 class="bad"><Icon n="alert-triangle" />Jaque</h3> : <p class="mute">{m.two ? `Mueven ${m.turn ? 'negras' : 'blancas'}` : m.myTurn ? 'Tu turno' : 'Turno del rival. Puedes preparar tu respuesta.'}</p>}
-    {last.length > 0 && <p class="mute sm" aria-label="Últimas jugadas">{last.map((x, i) => `${(n0 + i) % 2 ? '' : (n0 + i) / 2 + 1 + '. '}${x}`).join('  ')}</p>}</>
+    {last.length > 0 && <p class="mute sm" aria-label="Últimas jugadas">{last.map((x, i) => `${(n0 + i) % 2 ? (i ? '' : (n0 + 1) / 2 + '… ') : (n0 + i) / 2 + 1 + '. '}${x}`).join('  ')}</p>}</>
 }
 function Coach({ m, q, up }: { m: Match; q: boolean; up: () => void }) {
   const a = m.advice, v = m.verdict

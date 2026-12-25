@@ -67,7 +67,7 @@ export function check() { for (const a of ACHS) if (!S.ach[a.id] && a.test(S)) {
 export interface Result { delta: number; before: number; after: number; firstWin: boolean; record: boolean }
 export function finishGame(g: GameRec): Result {
   const before = S.elo, rated = g.mode === 'rated'
-  const after = rated ? eloAfter(before, g.relo, g.res, S.games) : before, firstWin = g.res === 1 && rated && !S.beaten[g.rival], record = rated && after > S.peak && S.games >= 5
+  const after = rated ? eloAfter(before, g.relo, g.res, S.games) : before, firstWin = g.res === 1 && rated && !S.beaten[g.rival], record = rated && after > before && after > S.peak && S.games >= 5
   g.elo = after; g.delta = after - before
   set(s => {
     if (g.mode !== 'dos' && g.mode !== 'amigo') s.live = null

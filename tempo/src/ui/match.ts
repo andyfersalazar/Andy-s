@@ -20,7 +20,7 @@ export class Match {
   view = -1 // -1 = posición actual; si no, jugada que se está mirando
   pre: [string, string] | null = null
   time: { w: number; b: number; inc: number; base: number } | null; private tick = 0; private stamp = 0
-  private evs: number[] = []; private wps: { ply: number; before: number; after: number; mv: string }[] = []; private told = -1
+  private evs: number[] = []; private wps: { ply: number; before: number; after: number; mv: string }[] = []; private told = -1; private said = new Set<string>(); private spoke = 0
   private token = 0; board: Board | null = null; askPromo: (c: Color) => Promise<string | null> = async () => 'q'
   helps: number; dead = false; key?: string; need = 1
   on: () => void = () => {}
@@ -110,8 +110,10 @@ export class Match {
     if (!this.over) { this.chat(cap, r?.ev ?? 0); this.next() }
   }
   private chat(cap: boolean, ev: number) {
-    const q = this.rival.quips, pick = (a?: string[]) => a && Math.random() < .3 ? a[Math.floor(Math.random() * a.length)] : ''
+    // Cada frase, una vez por partida y con aire entre una y otra: repetidas dejan de tener gracia.
+    const q = this.rival.quips, quiet = this.g.ply - this.spoke < 8, pick = (a?: string[]) => { const l = quiet || Math.random() > .35 ? [] : (a ?? []).filter(x => !this.said.has(x)); return l[Math.floor(Math.random() * l.length)] ?? '' }
     this.bubble = (this.g.pos.inCheck() ? pick(q.check) : '') || (cap ? pick(q.capture) : '') || (this.g.ply > 16 ? pick(ev < -250 ? q.worse : ev > 250 ? q.better : undefined) : '')
+    if (this.bubble) { this.said.add(this.bubble); this.spoke = this.g.ply }
   }
   // ——— Entrenador ———
   async think() {

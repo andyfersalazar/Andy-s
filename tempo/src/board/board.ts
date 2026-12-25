@@ -99,6 +99,7 @@ export class Board {
   }
   /** Cambia la posición emparejando cada pieza con la más cercana de su tipo. */
   set(map: PieceMap, ms = 190) {
+    this.fallen?.cancel(); this.fallen = undefined
     const free = new Map<string, Item>(this.items), next = new Map<string, Item>(), todo: string[] = []
     for (const s in map) { const it = free.get(s); if (it && it.code === map[s]) { next.set(s, it); free.delete(s) } else todo.push(s) }
     for (const s of todo) {
@@ -186,7 +187,13 @@ export class Board {
   }
   shake(sq: string) { const it = this.items.get(sq); if (it && !still()) it.el.animate([0, -5, 4, -2, 0].map(d => ({ transform: `translate(calc(${it.x * 100}% + ${d}px),${it.y * 100}%)` })), { duration: 220 }) }
   /** El rey vencido cae: respuesta breve al mate. */
-  topple(sq: string) { const it = this.items.get(sq); if (it && !still()) it.el.animate([{ rotate: '0deg' }, { rotate: '78deg' }], { duration: 420, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards', delay: 160 }) }
+  private fallen?: Animation
+  /** El rey vencido cae en su sitio; se levanta en cuanto cambia la posición. */
+  topple(sq: string) {
+    const it = this.items.get(sq); if (!it || still()) return
+    const t = `translate(${it.x * 100}%,${it.y * 100}%)`, side = it.x > 5 ? -78 : 78
+    this.fallen = it.el.animate([{ transform: t + ' rotate(0deg)' }, { transform: `translate(${(it.x - Math.sign(side) * .24) * 100}%,${it.y * 100}%) rotate(${side}deg)` }], { duration: 420, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards', delay: 160 })
+  }
   ring(sq: string, kind = '') { const [x, y] = this.xy(sq), e = document.createElement('i'); e.className = 'ring ' + kind; e.style.left = x * 12.5 + '%'; e.style.top = y * 12.5 + '%'; this.root.append(e); setTimeout(() => e.remove(), 620) }
   focus() { this.btns[this.focusSq]?.focus() }
   destroy() { this.root.remove() }

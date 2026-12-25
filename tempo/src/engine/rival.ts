@@ -43,7 +43,9 @@ export function humanPick(r: Rival, hist: Position[], moves: Move[], net: Net | 
   if (r.slip && rnd() < r.slip) { // un despiste: olvida una amenaza lejana o de dos jugadas, nunca regala algo a la vista
     w[IX.cuelgaLejos] = 0; w[IX.motor2] = Math.max(w[IX.motor2], -.1); w[IX.permiteMate] = 0
   }
-  const T = (r.temp ?? 1) * (r.endgame && p.phase < 9 ? r.endgame : 1), ps = softmax(logits(c, w), T)
+  // Salvo quien no ve de lejos (Nilo), nadie deja su dama donde se la toman sin mirar dos veces.
+  const lg = logits(c, w); if (r.blind !== 'far') c.forEach((x, i) => { if (x.f[IX.cuelgaLejos] >= 6) lg[i] -= 3 })
+  const T = (r.temp ?? 1) * (r.endgame && p.phase < 9 ? r.endgame : 1), ps = softmax(lg, T)
   // Nadie elige lo que ni siquiera consideraría: se descartan las jugadas remotas.
   const mx = Math.max(...ps), cut = ps.map(v => v < mx * .04 ? 0 : v), s = cut.reduce((a, b) => a + b, 0), i = draw(cut.map(v => v / s), rnd())
   const H = -cut.reduce((a, v) => v ? a + v / s * Math.log(v / s) : a, 0)
