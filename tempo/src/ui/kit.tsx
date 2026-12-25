@@ -16,6 +16,8 @@ export const Check = ({ on }: { on: boolean }) => <span class={`ck ${on ? 'on' :
 export const Bar = ({ v, label }: { v: number; label?: string }) => <div class="bar" role="progressbar" aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? 'Avance'}><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, v))})` }} /></div>
 export function Seg<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: [T, string][]; label: string }) { return <div class="seg" role="group" aria-label={label}>{items.map(([v, t]) => <button key={v} aria-pressed={v === value} onClick={() => onChange(v)}>{t}</button>)}</div> }
 export const Switch = ({ on, title, sub, onChange }: { on: boolean; title: string; sub?: string; onChange: (v: boolean) => void }) => <button class="row" role="switch" aria-checked={on} onClick={() => onChange(!on)}><div class="t"><b>{title}</b>{sub && <span>{sub}</span>}</div><i class="sw" /></button>
+/** Dentro de otra página no hay descargas, ni compartir, ni una dirección propia que enviar. */
+export const framed = window.top !== window
 export const Top = ({ title, back, end }: { title: string; back?: () => void; end?: ComponentChildren }) => <header class="top">{back && <IconBtn n="chevron-left" label="Volver" c="l" onClick={back} />}{back ? <h2>{title}</h2> : <h1>{title}</h1>}{end}</header>
 
 export function Sheet({ onClose, children, label }: { onClose?: () => void; children: ComponentChildren; label: string }) {

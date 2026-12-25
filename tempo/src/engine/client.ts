@@ -36,11 +36,13 @@ export interface Ask { start?: string; moves?: string[]; ms?: number; nodes?: nu
 /** Mejores líneas desde el punto de vista de quien mueve. */
 export async function lines(a: Ask): Promise<Line[]> {
   if (sfReady && sf) {
-    const r = await sf.go(a.start ?? START, { moves: a.moves, ms: a.nodes ? undefined : a.ms ?? 400, nodes: a.nodes, multi: a.multi, only: a.only })
-    return r.lines.map(l => ({ uci: l.pv[0], score: l.score, mate: l.mate, pv: l.pv, depth: l.depth }))
+    const r = await guard(sf.go(a.start ?? START, { moves: a.moves, ms: a.nodes ? undefined : a.ms ?? 400, nodes: a.nodes, multi: a.multi, only: a.only }))
+    if (r) return r.lines.map(l => ({ uci: l.pv[0], score: l.score, mate: l.mate, pv: l.pv, depth: l.depth }))
   }
   return call<Line[]>('analyse', a)
 }
+/** Si el móvil mata al motor potente (poca memoria), se sigue con el ligero en vez de esperar para siempre. */
+const guard = <T>(p: Promise<T>) => new Promise<T | null>(ok => { const t = setTimeout(() => { sfFail = true; sfReady = false; sf = null; ok(null) }, 12000); void p.then(r => { clearTimeout(t); ok(r) }) })
 export const stop = () => sf?.stop()
 export const strong = () => sfReady
 export const policyOf = (start: string, moves: string[], level = 1500) => call<{ uci: string; p: number }[]>('policy', { start, moves, level })
@@ -55,7 +57,7 @@ export async function botMove(r: Rival, start: string, moves: string[], left?: n
     if (bk) k = { uci: bk, hard: 0, ev: 0, book: true }
     else {
       let ls: { uci: string; score: number }[] = []
-      if (sfReady && sf) ls = (await sf.go(start, { moves, nodes: r.sf.nodes, ms: Math.min(1500, left ? left * .03 : 1500), multi: r.sf.cp ? 8 : 1 })).lines.map(l => ({ uci: l.pv[0], score: l.score }))
+      if (sfReady && sf) ls = ((await guard(sf.go(start, { moves, nodes: r.sf.nodes, ms: Math.min(1500, left ? left * .03 : 1500), multi: r.sf.cp ? 8 : 1 })))?.lines ?? []).map(l => ({ uci: l.pv[0], score: l.score }))
       k = await call('pickSf', { rival: { ...r, white: [], black: [] }, start, moves, lines: ls })
     }
   } else k = await call('pick', { rival: r, start, moves })
