@@ -30,8 +30,10 @@ export class Body {
   }
 }
 // Interpolación con duración fija (trayectorias de jugada). Devuelve función para cancelar.
-export const ease = { io: t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, out: t => 1 - (1 - t) ** 3, move: t => { const u = 1 - t; return 3 * u * u * t * .12 + 3 * u * t * t * .96 + t * t * t } }
-export function tween(ms, f, done, e = ease.move) {
+// Curva de Bézier como en CSS, resuelta por Newton
+const bez = (a, b, c, d) => { const f = (p, q, t) => ((1 - 3 * q + 3 * p) * t + 3 * q - 6 * p) * t * t + 3 * p * t; return x => { if (x <= 0 || x >= 1) return x <= 0 ? 0 : 1; let t = x; for (let i = 0; i < 6; i++) { const s = 3 * (1 - 3 * c + 3 * a) * t * t + 2 * (3 * c - 6 * a) * t + 3 * a; if (Math.abs(s) < 1e-5) break; t -= (f(a, c, t) - x) / s } return f(b, d, t) } }
+export const ease = { glide: bez(.3, .02, .1, 1), io: t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, out: t => 1 - (1 - t) ** 3, move: t => t }
+export function tween(ms, f, done, e = ease.glide) {
   let t = 0; ms = ms / opts.speed
   const o = { step(dt) { t = Math.min(1, t + dt * 1000 / ms); f(e(t), t); if (t === 1) { done?.(); return true } } }
   if (reduced() || ms < 20) { f(1, 1); done?.(); return () => {} }

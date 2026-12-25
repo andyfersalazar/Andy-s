@@ -1,7 +1,7 @@
 // Explica jugadas con hechos comprobables en el tablero. Cada idea lleva un tema para el plan de entrenamiento.
 import { Chess } from './vendor/chess.js'
-const V = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }, UN = { p: 'el peón', n: 'el caballo', b: 'el alfil', r: 'la torre', q: 'la dama', k: 'el rey' }, uci = m => ({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] }), opp = c => c === 'w' ? 'b' : 'w'
-const all = (c, k) => c.board().flat().filter(p => p && (!k || p.color === k)), mat = (c, k) => all(c, k).reduce((a, p) => a + (p.type === 'k' ? 0 : V[p.type]), 0)
+export const V = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }, UN = { p: 'el peón', n: 'el caballo', b: 'el alfil', r: 'la torre', q: 'la dama', k: 'el rey' }, uci = m => ({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] }), opp = c => c === 'w' ? 'b' : 'w'
+export const all = (c, k) => c.board().flat().filter(p => p && (!k || p.color === k)), mat = (c, k) => all(c, k).reduce((a, p) => a + (p.type === 'k' ? 0 : V[p.type]), 0)
 export const LABEL = { mate: 'mates', horquilla: 'doble ataque', clavada: 'clavadas', enfilada: 'enfiladas', descubierta: 'ataques a la descubierta', colgada: 'piezas sueltas', pasillo: 'mates en la última fila', rey: 'seguridad del rey', apertura: 'principios de apertura', sacrificio: 'sacrificios', final: 'finales', promocion: 'coronación' }
 export const LESSON = { mate: 'mate', horquilla: 'horquilla', clavada: 'clavada', enfilada: 'enfilada', descubierta: 'descubierta', colgada: 'colgadas', pasillo: 'pasillo', rey: 'enroque', apertura: 'desarrollo', sacrificio: 'griego', final: 'oposicion', promocion: 'especial' }
 
@@ -19,7 +19,7 @@ export function motif(fen, u) {
   if (m.captured && !new Chess(fen).attackers(m.to, e).length) return { t: 'colgada', m, txt: `captura ${UN[m.captured]}, que no tenía defensa` }
   return null
 }
-const al = t => UN[t].replace(/^el /, 'al ').replace(/^la /, 'a la ')
+export const al = t => UN[t].replace(/^el /, 'al ').replace(/^la /, 'a la ')
 const castled = (c, k) => { const s = c.findPiece({ type: 'k', color: k })[0]; return 'gh'.includes(s[0]) ? 'fgh' : 'abc'.includes(s[0]) ? 'abc' : '' }
 // Por qué fue mala: { txt, theme }. after y best son líneas del motor (tras la jugada y antes de ella)
 export function whyBad(fen, m, after, bestU, es) {
@@ -38,18 +38,7 @@ export function whyBad(fen, m, after, bestU, es) {
   if (m.piece === 'p' && side && side.includes(m.from[0]) && m.from[1] === (me === 'w' ? '2' : '7')) return { txt: 'Debilitaste los peones que protegen a tu rey.', theme: 'rey' }
   if (m.piece === 'k' && !/[kq]/.test(m.flags) && (me === 'w' ? /[KQ]/ : /[kq]/).test(fen.split(' ')[2]) && n < 20) return { txt: 'Tu rey pierde el derecho a enrocar.', theme: 'rey' }
   if (n <= 10 && m.piece === 'q' && all(c, me).filter(p => 'nb'.includes(p.type) && p.square[1] === (me === 'w' ? '1' : '8')).length >= 3) return { txt: 'La dama sale antes que tus piezas menores y será perseguida.', theme: 'apertura' }
-  if (all(c).filter(p => !'pk'.includes(p.type)).length <= 4) return { txt: 'En los finales cada tiempo cuenta: activa el rey y los peones pasados.', theme: 'final' }
-  return { txt: rep ? `La respuesta ${es(new Chess(m.after).move(uci(rep)).san)} te complica.` : 'Había algo mejor.', theme: null }
+  if (all(c).filter(p => !'pk'.includes(p.type)).length <= 4) return { txt: 'En los finales cada tiempo cuenta: activa el rey y los peones pasados.', theme: 'final', weak: true }
+  return { txt: rep ? `Tras ${es(new Chess(m.after).move(uci(rep)).san)} tu posición empeora.` : 'Había algo mejor.', theme: null, weak: true }
 }
 const cap1 = s => s[0].toUpperCase() + s.slice(1)
-// Qué tiene de bueno una jugada correcta
-export function whyGood(fen, m) {
-  const f = motif(fen, m.from + m.to + (m.promotion || '')), c = new Chess(m.after), me = m.color, n = +fen.split(' ')[5]; if (f && f.t !== 'promocion') return `Bien: ${f.txt}.`
-  if (/[kq]/.test(m.flags)) return 'Rey a salvo y torre en juego.'
-  const before = hanging(new Chess(fen), me), now = hanging(c, me); if (before.length > now.length && V[before[0].type] >= 3 && !now.some(p => V[p.type] >= 3)) return `Pones a salvo ${UN[before[0].type]}.`
-  if (m.piece === 'r' && !all(c).some(p => p.type === 'p' && p.square[0] === m.to[0])) return 'La torre domina una columna abierta.'
-  if (n <= 12 && 'nb'.includes(m.piece) && m.from[1] === (me === 'w' ? '1' : '8')) return 'Desarrollas una pieza.'
-  if (n <= 6 && m.piece === 'p' && 'de'.includes(m.to[0]) && '45'.includes(m.to[1])) return 'Ganas espacio en el centro.'
-  if (m.piece === 'p') { const x = m.to.charCodeAt(0), y = +m.to[1], fwd = me === 'w' ? 1 : -1; if ((me === 'w' ? y >= 5 : y <= 4) && !all(c, opp(me)).some(p => p.type === 'p' && Math.abs(p.square.charCodeAt(0) - x) <= 1 && (p.square[1] - y) * fwd > 0)) return 'Avanza tu peón pasado.' }
-  return 'Buena jugada.'
-}

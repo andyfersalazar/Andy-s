@@ -8,6 +8,7 @@ Aplicación web móvil para jugar y aprender ajedrez. JavaScript modular sin dep
 | `js/board.js` | Tablero: toque, arrastre con imán, teclado, premovimiento, coronación, marcas y flechas |
 | `js/engine.js` | Stockfish 10 (rivales, arranque inmediato) y Stockfish 18 ligero (análisis), niveles de fuerza y estilos de juego |
 | `js/ideas.js` | Explica jugadas con hechos comprobables y les asigna un tema |
+| `js/coach.js` | Entrenador: ideas, amenazas, preguntas, planes y radiografía de la posición |
 | `js/path.js` | Camino por etapas y plan del día según los fallos |
 | `js/mail.js` | Partidas por mensaje: las jugadas viajan en el enlace, sin servidor |
 | `js/scenes.js` | Celebraciones a pantalla completa |
@@ -15,7 +16,7 @@ Aplicación web móvil para jugar y aprender ajedrez. JavaScript modular sin dep
 | `js/data-*.js`, `data/` | Curso, aperturas, finales, partidas, ejercicios y piezas |
 | `sw.js` | Uso sin conexión |
 
-Herramientas en `tools/ajedrez`: `mina.mjs` genera ejercicios, `junta.mjs` los une, `verifica.mjs` comprueba todo el contenido con Stockfish, `torneo.mjs` compara a los rivales y `prueba.cjs` recorre la aplicación en un navegador.
+Herramientas en `tools/ajedrez`: `mina.mjs` genera ejercicios, `junta.mjs` los une, `verifica.mjs` comprueba todo el contenido con Stockfish, `prueba-coach.mjs` pasa el entrenador por posiciones al azar, `torneo.mjs` compara a los rivales y `prueba.cjs` recorre la aplicación en un navegador.
 
 Desarrollo: `python3 -m http.server -d public` y abrir `/ajedrez/`.
 

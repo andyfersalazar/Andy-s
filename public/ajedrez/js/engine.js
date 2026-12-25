@@ -17,7 +17,7 @@ class Motor {
   }
   line(l) {
     const c = this.cur; if (!c) return
-    if (l.startsWith('bestmove')) { this.cur = null; c.ok(c.dead || !c.L[0] ? null : { best: l.split(' ')[1], lines: c.L.filter(Boolean) }); return this.next() }
+    if (l.startsWith('bestmove')) { this.cur = null; c.ok(c.dead || !c.L[0] ? null : { best: l.split(' ')[1], lines: c.L.filter((x, i, A) => x && A.findIndex(y => y?.pv[0] === x.pv[0]) === i) }); return this.next() }
     const m = /^info .*?depth (\d+) .*?multipv (\d+) score (cp|mate) (-?\d+) .*?pv (.+)/.exec(l); if (!m || /(upper|lower)bound/.test(l) || c.dead) return
     const s = c.fen.split(' ')[1] === 'b' ? -1 : 1, v = +m[4], cp = m[3] === 'cp' ? v : v > 0 ? 10000 - v : -10000 - v
     c.L[m[2] - 1] = { depth: +m[1], mate: m[3] === 'mate' ? v * s : null, val: cp * s, pv: m[5].trim().split(' ') }

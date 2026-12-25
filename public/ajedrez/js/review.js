@@ -6,7 +6,8 @@ import { register, go, $, ic, btn, esc, sheet, closeSheet, toast, say, layout, u
 import { play } from './fx.js'
 import * as E from './engine.js'
 import { es, bot } from './play.js'
-import { whyBad, whyGood } from './ideas.js'
+import { whyBad } from './ideas.js'
+import { idea } from './coach.js'
 import { openingName, NAMES, OPENINGS } from './data-juego.js'
 const START = new Chess().fen()
 const CLS = { book: ['·', 'Teoría'], great: ['!', 'Gran jugada'], best: ['★', 'La mejor'], good: ['✓', 'Buena'], inac: ['?!', 'Imprecisión'], mist: ['?', 'Error'], blun: ['??', 'Error grave'] }
@@ -18,7 +19,7 @@ register('revision', (v, P) => {
   const G = P.game, me = G?.me || 'w', c0 = new Chess(P.fen || START), main = [{ fen: c0.fen() }]; let vari = null, at = 0, gen = 0, alive = true
   for (const s of G?.san || P.san || []) { const m = c0.move(s); main.push({ fen: c0.fen(), m, over: c0.isGameOver(), mate: c0.isCheckmate() }) }
   const n = main.length - 1, full = n > 0
-  layout(v, { title: G ? (G.bot ? `Tú – ${esc(bot(G.bot).name)}` : 'Dos jugadores') : 'Análisis', chrome: full ? 428 : 290, right: `<button class="ibtn" data-a="more" aria-label="Más opciones">${ic('dots')}</button>`, pre: '<div class="ev"><i style="transform:scaleX(.5)"></i></div>',
+  layout(v, { title: G ? (G.bot ? `Tú – ${esc(bot(G.bot).name)}` : 'Dos jugadores') : 'Análisis', chrome: full ? 428 : 290, right: `<button class="ibtn" data-a="more" aria-label="Más opciones">${ic('dots')}</button>`, ev: true,
     side: `<div class="coach"></div>${full ? '<svg class="graph" preserveAspectRatio="none" viewBox="0 0 100 100" role="img" aria-label="Ventaja a lo largo de la partida"></svg><div class="sum"></div>' : ''}<div class="moves"></div><div class="acts"><button class="act" data-a="to:first">${ic('first')}Inicio</button><button class="act" data-a="to:prev">${ic('back')}Atrás</button><button class="act" data-a="to:next">${ic('next')}Adelante</button><button class="act" data-a="flip">${ic('flip')}Girar</button></div>` })
   const b = new Board($('.bw', v), { white: me === 'w', coords: S.set.coords, onSay: say, onMove: (mv, dragged) => { const p = cur(), c = new Chess(p.fen), m = c.move(mv), nx = !vari && main[at + 1]; if (nx && nx.m.san === m.san) return step(1, dragged); vari = vari ? vari.slice(0, vari.i + 1) : Object.assign([p], { i: 0 }); vari.push({ fen: c.fen(), m, over: c.isGameOver(), mate: c.isCheckmate() }); vari.i = vari.length - 1; b.play(m, { dragged, check: c.inCheck(), mate: c.isCheckmate() }); show() } })
   const cur = () => vari ? vari[vari.i] : main[at]
@@ -35,11 +36,11 @@ register('revision', (v, P) => {
     const r = await E.search({ fen: p.fen, depth: 17, time: 2500, strong: true, tag: 'live', first: true, info: L => { if (g === gen && L[0].depth > 9) { evb(L[0]); lead(L[0], p) } } }); if (!r || g !== gen) return
     evb(r.lines[0]); lead(r.lines[0], p); if (!b.sel && !b.drag) b.arrows([[r.best.slice(0, 2), r.best.slice(2, 4), 'g']])
   }
-  const evb = l => { const w = E.winp(l.val) / 100; $('.ev i', v).style.transform = `scaleX(${b.white ? w : 1 - w})` }
+  const evb = l => { const w = E.winp(l.val) / 100; $('.ev i', v).style.transform = `scaleY(${b.white ? w : 1 - w})` }
   const line = (l, fen) => { const c = new Chess(fen), o = []; try { l.pv.slice(0, 6).forEach(m => o.push(es(c.move(uci(m)).san))) } catch {} return o.join(' ') }
   const lead = (l, p) => { const e = $('.lead', v); if (e) e.innerHTML = `<b class="num">${E.fmt(l)}</b> ${line(l, p.fen)}` }
   function text(p) {
-    let t = ''; if (p.mate) t = '<b>Jaque mate.</b>'; else if (!vari && p.cls) { const q = main[at - 1]; t = `<b>${es(p.m.san)}</b> · ${CLS[p.cls][1]}${p.cls === 'book' ? ': ' + esc(openingName(main.slice(1, at + 1).map(x => x.m.san))) : ''}${['inac', 'mist', 'blun'].includes(p.cls) && q.best ? `. ${p.cls === 'inac' ? '' : (p.why ||= whyBad(q.fen, p.m, p.ev, q.best, es)).txt + ' '}Mejor <b>${es(san(q.fen, q.best))}</b>.` : ['good', 'best', 'great'].includes(p.cls) ? ('. ' + whyGood(q.fen, p.m)).replace('. Buena jugada.', '') : ''}` }
+    let t = ''; if (p.mate) t = '<b>Jaque mate.</b>'; else if (!vari && p.cls) { const q = main[at - 1]; t = `<b>${es(p.m.san)}</b> · ${CLS[p.cls][1]}${p.cls === 'book' ? ': ' + esc(openingName(main.slice(1, at + 1).map(x => x.m.san))) : ''}${['inac', 'mist', 'blun'].includes(p.cls) && q.best ? `. ${p.cls === 'inac' ? '' : (p.why ||= whyBad(q.fen, p.m, p.ev, q.best, es)).txt + ' '}Mejor <b>${es(san(q.fen, q.best))}</b>${(w => w ? `, para ${w}` : '')(idea(q.fen, q.best))}.` : ['good', 'best', 'great'].includes(p.cls) ? ((w => w ? `. Sirve para ${w}.` : '')(idea(q.fen, p.m.from + p.m.to + (p.m.promotion || '')))) : ''}` }
     else if (!full && !vari) t = 'Mueve libremente o pega una partida desde el menú.'; else if (vari) t = 'Variante. Vuelve atrás para regresar a la partida.'; else if (at === 0) t = 'Recorre la partida o toca el gráfico.'
     $('.coach', v).innerHTML = `<div class="g"><p>${t || es(p.m?.san || '')}</p>${p.over ? '' : `<p class="lead mut sm" style="min-height:20px">${p.ev && !p.over && p.ev.pv ? `<b class="num">${E.fmt(p.ev)}</b> ${line(p.ev, p.fen)}` : ''}</p>`}</div>`
   }
